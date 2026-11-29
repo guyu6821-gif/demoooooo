@@ -8,6 +8,7 @@ import path from "node:path";
 import {
   head, header, footer, card, emptyState, breadcrumb, brand,
   icon, esc, fmtViews, fmtDate, fmtDuration, isoDuration, slugify, absUrl,
+  toWebp, vImg, APP_JS_VERSION, VIDEO_JS_VERSION,
 } from "./partials.mjs";
 
 const ROOT = process.cwd();
@@ -64,7 +65,7 @@ function page(site2, opts) {
     body,
     "</main>",
     footer(site2),
-    '<script src="/assets/js/app.js" defer></script>',
+    '<script src="/assets/js/app.js?v=' + APP_JS_VERSION + '" defer></script>',
     opts.pageScript || "",
     "</body>",
     "</html>",
@@ -83,7 +84,12 @@ function heroBlock() {
 
   return [
     '<section class="hero" id="hero-section" aria-labelledby="hero-title">',
-    '  <div class="hero-media"><img src="' + featured.poster + '" alt="" width="768" height="432" fetchpriority="high" decoding="async"></div>',
+    '  <div class="hero-media">',
+    '    <picture>',
+    '      <source type="image/webp" srcset="' + toWebp(featured.poster) + '">',
+    '      <img src="' + featured.poster + '" alt="" width="768" height="432" fetchpriority="high" decoding="async">',
+    "    </picture>",
+    "  </div>",
     '  <div class="hero-body">',
     '    <span class="hero-eyebrow"><span class="dot-live"></span>' + esc(site.homepage.hero.eyebrow) + "</span>",
     '    <h1 class="hero-title" id="hero-title">' + esc(featured.title) + "</h1>",
@@ -105,64 +111,90 @@ function heroBlock() {
 
 /* ------------------------------ SECTIONS ------------------------------ */
 
-function sectionBlock(cfg) {
-  let items;
-  if (cfg.key === "trends") items = videos.slice().sort(byViews).slice(0, cfg.limit);
-  else if (cfg.key === "new") items = videos.slice().sort(byNewest).slice(0, cfg.limit);
-  else if (cfg.key === "vip") items = videos.filter((v) => v.vip).slice(0, cfg.limit);
-  else items = videos.slice(0, cfg.limit);
+/* Deterministik "random" qarışdırma: hər build-də fərqli, amma stabil sıra.
+   Toxum günə görə dəyişir → hər gün ana səhifə təzə görünür (SEO üçün stabil qalır). */
+function seededShuffle(list, seed) {
+  const arr = list.slice();
+  let s = seed >>> 0 || 1;
+  const rnd = () => {
+    s ^= s << 13; s >>>= 0;
+    s ^= s >>> 17;
+    s ^= s << 5; s >>>= 0;
+    return s / 4294967296;
+  };
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(rnd() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
 
-  if (!items.length) return "";
+function daySeed() {
+  const d = new Date();
+  return d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate();
+}
 
-  const grid = cfg.layout === "grid" ? "card-grid cols-4" : "card-row";
+function smallChipRow() {
+  const chips = [
+    '<a class="chip" href="/videolar/">Hamısı<span class="chip-count">' + videos.length + "</span></a>",
+    ...categories.map(
+      (c) =>
+        '<a class="chip" href="/kateqoriya/' + c.slug + '/">' + icon(c.icon) + esc(c.name) +
+        '<span class="chip-count">' + categoryCounts(c.slug) + "</span></a>"
+    ),
+    '<a class="chip" href="/teq/">Teqlər<span class="chip-count">' + allTags.length + "</span></a>",
+  ].join("");
 
   return [
-    '<section class="section" aria-labelledby="sec-' + cfg.key + '">',
-    '  <div class="section-head">',
-    "    <div>",
-    '      <h2 class="section-title" id="sec-' + cfg.key + '">',
-    '        <span class="st-icon ' + cfg.icon + '">' + icon(cfg.key === "trends" ? "fire" : cfg.key === "vip" ? "crown" : "spark") + "</span>",
-    esc(cfg.title),
-    "      </h2>",
-    '      <p class="section-sub">' + esc(cfg.subtitle) + "</p>",
-    "    </div>",
-    '    <a class="section-link" href="' + cfg.href + '">Hamısına bax' + icon("arrowRight") + "</a>",
-    "  </div>",
-    '  <div class="' + grid + '">',
-    items.map((v) => card(v, CTX)).join("\n"),
-    "  </div>",
-    "</section>",
+    '<nav class="chip-row home-chips" aria-label="Kateqoriyalar">' + chips + "</nav>",
   ].join("\n");
 }
 
-function categoryStrip() {
-  return [
-    '<section class="section" aria-labelledby="sec-cats">',
-    '  <div class="section-head">',
-    '    <div><h2 class="section-title" id="sec-cats"><span class="st-icon">' + icon("grid") + "</span>Kateqoriyalar</h2>",
-    '    <p class="section-sub">Mövzuya görə kəşf et</p></div>',
-    "  </div>",
-    '  <div class="chip-row">',
-    categories
-      .map(
-        (c) =>
-          '<a class="chip" href="/kateqoriya/' + c.slug + '/">' + icon(c.icon) + esc(c.name) +
-          '<span class="chip-count">' + categoryCounts(c.slug) + "</span></a>"
-      )
-      .join(""),
-    "  </div>",
-    "</section>",
-  ].join("\n");
-}
 
 /* ------------------------------ ANA SƏHİFƏ ------------------------------ */
 
+function homeTabs() {
+  const tabs = [
+    { key: "all", label: "Hamısı", href: "/videolar/", icon: "grid", count: videos.length },
+    { key: "trends", label: "Trendlər", href: "/trendler/", icon: "fire", count: videos.length },
+    { key: "new", label: "Ən yenilər", href: "/yeniler/", icon: "spark", count: videos.length },
+    { key: "vip", label: "VIP", href: "/vip/", icon: "crown", count: videos.filter((v) => v.vip).length },
+  ];
+
+  return [
+    '<nav class="home-tabs" aria-label="Bölmələr">',
+    tabs
+      .map(
+        (t, i) =>
+          '<a class="home-tab' + (i === 0 ? " is-active" : "") + '" href="' + t.href + '">' +
+          icon(t.icon) + "<span>" + esc(t.label) + "</span>" +
+          '<span class="ht-count">' + t.count + "</span></a>"
+      )
+      .join(""),
+    "</nav>",
+  ].join("\n");
+}
+
 export function homePage() {
+  const shuffled = seededShuffle(videos, daySeed());
+  const featured = videos.find((v) => v.featured) || videos[0];
+
   const body = [
     '<div class="wrap">',
     heroBlock(),
-    site.homepage.sections.map(sectionBlock).join("\n"),
-    categoryStrip(),
+    homeTabs(),
+    smallChipRow(),
+    /* Random videolar — ana səhifədə sıralı şəkildə */
+    '<section class="section home-feed" aria-labelledby="sec-feed">',
+    '  <div class="section-head">',
+    "    <div>",
+    '      <h2 class="section-title" id="sec-feed"><span class="st-icon">' + icon("grid") + "</span>Sizin üçün seçilmiş</h2>",
+    '      <p class="section-sub">Hər gün yenilənən təsadüfi seçim</p>',
+    "    </div>",
+    '    <a class="section-link" href="/videolar/">Bütün videolar' + icon("arrowRight") + "</a>",
+    "  </div>",
+    '  <div class="card-grid" id="video-grid">' + shuffled.map((v) => card(v, CTX)).join("\n") + "</div>",
+    "</section>",
     popularTagsBlock(),
     "</div>",
   ].join("\n");
@@ -172,6 +204,10 @@ export function homePage() {
       title: site.name,
       description: site.description,
       canonicalPath: "/",
+      /* Hero şəklini erkən yüklə (LCP optimizasiyası) */
+      extraHead: featured
+        ? '<link rel="preload" as="image" href="' + toWebp(featured.poster) + '" type="image/webp" fetchpriority="high">'
+        : "",
     },
     active: "home",
     bodyClass: "page-home",
@@ -623,7 +659,7 @@ export function watchPage(v) {
       '<script>window.__TV__={slug:' + JSON.stringify(v.slug) +
         ",next:" + JSON.stringify(next ? "/video/" + next.slug + "/" : null) +
         ",title:" + JSON.stringify(v.title) + "};</script>",
-      '<script id="video-script" src="/assets/js/video.js" defer></script>',
+      '<script id="video-script" src="/assets/js/video.js?v=' + VIDEO_JS_VERSION + '" defer></script>',
     ].join("\n"),
   });
 }

@@ -22,12 +22,17 @@ sonra bütün məzmun CDN üzərindən statik fayl kimi verilir.
 | 4 | Video üzərində yükləmə tarixi + izlənmə sayı | ✅ |
 | 5 | Kiçik pəncərədə (ana səhifə) hover → intro klip oynayır | ✅ |
 | 5a | Mobil: kartı soldan sağa sürüşdürdükdə intro oynayır (+ «Önizləmə» düyməsi) | ✅ |
-| 6 | Ana səhifədə «Trendlər», «Ən yenilər», «VIP» bölmələri | ✅ |
+| 6 | Ana səhifədə yuxarıda kiçik «Trendlər», «Ən yenilər», «VIP» tab-ları | ✅ |
 | 6a | Video/teq əlavə etmək üçün tək JSON fayl (build avtomatik generasiya edir) | ✅ |
 | 7 | Tam responsive (1920px → 360px), lazy-load, `preload="none"` önizləmələr | ✅ |
 | 8 | Footer: Tez keçidlər, Qaydalar, Bizi izləyin (sosial), axtarış | ✅ |
 | 9 | Axtarış: ad + teq + kateqoriya üzrə, canlı filtr, `?q=` dəstəyi | ✅ |
 | 10 | YouTube üslublu izləmə səhifəsi: yan panel, tövsiyələr, bəyənmə, tam ekran | ✅ |
+| 11 | **Ana səhifədə bütün videolar sıralı grid-də görünür** (əvvəlki kritik xəta düzəldildi) | ✅ |
+| 12 | **Yuxarıda kiçik tab-lar:** Hamısı · Trendlər · Ən yenilər · VIP + kateqoriya çipləri | ✅ |
+| 13 | **Ana səhifədə təsadüfi (random) videolar** — hər gün toxum dəyişir | ✅ |
+| 14 | **Axtarış səhifənin ən yuxarısında**, geniş input + loqo ilə bir sırada | ✅ |
+| 15 | **Performans:** WebP şəkillər, `?v=hash` keş-busting, 1 il immutable keş, LCP preload, `content-visibility` | ✅ |
 
 **Əlavə:** kateqoriya səhifələri, teq səhifələri, sıralama (yeni / köhnə / izlənmə / müddət),
 `404.html`, `sitemap.xml`, `robots.txt`, PWA manifest, favicon, JSON-LD (`VideoObject`).
@@ -38,7 +43,7 @@ sonra bütün məzmun CDN üzərindən statik fayl kimi verilir.
 
 | Yol | Təsvir |
 |-----|--------|
-| `/` | Ana səhifə — hero, Trendlər, Ən yenilər, VIP, Kateqoriyalar, Populyar teqlər |
+| `/` | Ana səhifə — hero, tab-lar (Trendlər/Ən yenilər/VIP), kateqoriya çipləri, təsadüfi videolar grid-i |
 | `/videolar/` | Bütün videolar (sıralama + kateqoriya çipləri) |
 | `/trendler/` | İzlənmə sayına görə sıralanmış videolar |
 | `/yeniler/` | Yükləmə tarixinə görə ən yenilər |

@@ -3,6 +3,44 @@
  * Bütün HTML hissələri burada yaradılır; səhifələr pages.mjs-də yığılır.
  */
 
+import fs from "node:fs";
+import path from "node:path";
+import crypto from "node:crypto";
+
+const ROOT = process.cwd();
+
+/* ------------------------------ asset versiyaları ------------------------------
+   Hər build-də fayl hash-ı dəyişir → 1 il "immutable" keş təhlükəsizdir.
+   Bu, təkrar ziyarətlərdə CSS/JS/şəkillərin yenidən yüklənməsinin qarşısını alır. */
+
+const verCache = new Map();
+
+function fileVer(relPath) {
+  if (verCache.has(relPath)) return verCache.get(relPath);
+  let v = "0";
+  try {
+    const buf = fs.readFileSync(path.join(ROOT, relPath));
+    v = crypto.createHash("sha1").update(buf).digest("hex").slice(0, 8);
+  } catch {
+    v = "0";
+  }
+  verCache.set(relPath, v);
+  return v;
+}
+
+export const CSS_VERSION = fileVer("assets/css/style.css");
+export const APP_JS_VERSION = fileVer("assets/js/app.js");
+export const VIDEO_JS_VERSION = fileVer("assets/js/video.js");
+
+/** Şəkil yoluna keş-busting sorğusu əlavə edir. */
+export function vImg(p) {
+  if (!p) return p;
+  if (/^https?:\/\//i.test(p)) return p;
+  return p + "?v=" + fileVer(p.replace(/^\//, ""));
+}
+
+export const toWebp = (p) => String(p).replace(/\.(jpe?g|png)$/i, ".webp");
+
 /* ------------------------------ ikonlar ------------------------------ */
 
 const ICONS = {
@@ -177,8 +215,7 @@ export function head(opts) {
     '  <link rel="icon" href="/favicon.svg" type="image/svg+xml">',
     '  <link rel="apple-touch-icon" href="/images/apple-touch-icon.png">',
     '  <link rel="manifest" href="/site.webmanifest">',
-    '  <link rel="preconnect" href="https://fonts.googleapis.com">',
-    '  <link rel="stylesheet" href="/assets/css/style.css">',
+    '  <link rel="stylesheet" href="/assets/css/style.css?v=' + CSS_VERSION + '">',
     '  <script>document.documentElement.classList.add("js");</script>',
     extraHead ? "  " + extraHead : "",
     "</head>",
@@ -203,14 +240,14 @@ export function header(site, opts = {}) {
     '<a class="skip-link" href="#main">Əsas məzmuna keç</a>',
     '<div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>',
     '<header class="site-header" id="site-header">',
-    '  <div class="header-inner">',
+    '  <div class="header-inner header-top">',
     "    " + brand(),
-    '    <nav class="main-nav" aria-label="Əsas naviqasiya">' + nav + "</nav>",
+    /* Axtarış — səhifənin ən yuxarısında, geniş və görkəmli */
     '    <form class="search-form" action="/axtar/" method="get" role="search">',
     '      <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/>' +
       '<path d="M20 20l-3.6-3.6"/></svg>',
-    '      <label class="sr-only" for="q-top" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Video axtar</label>',
-    '      <input id="q-top" type="search" name="q" placeholder="Video, teq və ya kateqoriya axtar…" autocomplete="off" enterkeyhint="search">',
+    '      <label class="sr-only" for="q-top">Video axtar</label>',
+    '      <input id="q-top" type="search" name="q" placeholder="Video, teq və ya kateqoriya axtar…" autocomplete="off" enterkeyhint="search" aria-label="Video axtar">',
     '      <button class="search-submit" type="submit" aria-label="Axtar">',
     '        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>',
     "      </button>",
@@ -219,6 +256,9 @@ export function header(site, opts = {}) {
     '      <a class="icon-btn hide-sm" href="/vip/" aria-label="VIP bölmə" title="VIP bölmə">' + icon("crown") + "</a>",
     '      <button class="icon-btn menu-toggle" type="button" id="menu-toggle" aria-expanded="false" aria-controls="mobile-nav" aria-label="Menyu">' + icon("menu") + "</button>",
     "    </div>",
+    "  </div>",
+    '  <div class="header-nav-row">',
+    '    <nav class="main-nav" aria-label="Əsas naviqasiya">' + nav + "</nav>",
     "  </div>",
     '  <nav class="mobile-nav" id="mobile-nav" aria-label="Mobil naviqasiya">' + nav +
       '<a href="/axtar/">Axtarış</a><a href="/haqqinda/">Haqqımızda</a></nav>',
@@ -315,6 +355,10 @@ export function card(v, ctx) {
     .map((t) => '<a class="tag" href="/teq/' + slugify(t) + '/">' + esc(t) + "</a>")
     .join("");
 
+  const sizes = compact
+    ? "(max-width: 760px) 150px, 168px"
+    : "(max-width: 460px) 92vw, (max-width: 760px) 46vw, (max-width: 1100px) 31vw, 320px";
+
   return [
     '<article class="card' + (compact ? " is-compact" : "") + '" data-slug="' + v.slug + '"',
     '  data-category="' + v.category + '" data-views="' + v.views + '" data-date="' + v.publishedAt + '"',
@@ -322,16 +366,17 @@ export function card(v, ctx) {
     '  data-tags="' + esc((v.tags || []).join(" ")) + '" data-catname="' + esc(cat ? cat.name : "") + '"',
     '  data-preview="' + v.preview + '">',
     '  <div class="card-thumb">',
-    '    <img src="' + v.poster + '" srcset="' + v.posterSmall + ' 480w, ' + v.poster + ' 768w"',
-    '         sizes="' + (compact ? "(max-width: 760px) 150px, 168px" : "(max-width: 460px) 92vw, (max-width: 760px) 46vw, 320px") + '"',
-    '         alt="' + esc(v.title) + '" width="768" height="432" loading="lazy" decoding="async">',
+    '    <picture>',
+    '      <source type="image/webp" srcset="' + vImg(toWebp(v.posterSmall)) + ' 480w, ' + vImg(toWebp(v.poster)) + ' 768w" sizes="' + sizes + '">',
+    '      <img src="' + vImg(v.posterSmall || v.poster) + '" srcset="' + vImg(v.posterSmall) + ' 480w, ' + vImg(v.poster) + ' 768w"',
+    '           sizes="' + sizes + '"',
+    '           alt="' + esc(v.title) + '" width="480" height="270" loading="lazy" decoding="async">',
+    "    </picture>",
     '    <video class="card-preview" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video>',
     '    <div class="thumb-shade"></div>',
     '    <div class="thumb-badges">' + badges.join("") + "</div>",
     '    <span class="duration">' + fmtDuration(v.durationSeconds) + "</span>",
     '    <span class="play-fab" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></span>',
-    '    <button class="intro-btn" type="button" data-intro aria-label="' + esc(v.title) + ' — önizləməni oynat">' +
-      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>Önizləmə</button>',
     '    <a class="thumb-link" href="' + href + '" aria-label="' + esc(v.title) + ' videosuna keç"></a>',
     "  </div>",
     '  <div class="card-body">',

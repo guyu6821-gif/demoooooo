@@ -134,6 +134,30 @@ ol {
   top: 12px;
 }
 
+/* Ekran oxuyucuları üçün gizli mətn (label və s.) */
+.sr-only {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+/* hidden atributu həmişə işləməlidir (axtarış filtri, JS idarəetməsi) */
+[hidden] {
+  display: none !important;
+}
+
+/* Performans: ekrandan kənar kartların render/sərhəd hesablamasını atla */
+.card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 300px;
+}
+
 .wrap {
   width: 100%;
   max-width: var(--max);
@@ -159,10 +183,58 @@ ol {
   display: flex;
   align-items: center;
   gap: 14px;
-  height: var(--header-h);
   max-width: var(--max);
   margin: 0 auto;
   padding: 0 clamp(14px, 3.4vw, 40px);
+}
+
+/* Üst sətir: loqo + axtarış (axtarış həmişə ən yuxarıda, geniş) */
+.header-top {
+  height: 58px;
+  gap: clamp(10px, 2vw, 22px);
+}
+
+/* Alt sətir: naviqasiya */
+.header-nav-row {
+  border-top: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.012);
+}
+
+.header-nav-row .main-nav {
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: 0 clamp(14px, 3.4vw, 40px);
+  height: 44px;
+  margin-left: auto;
+  margin-right: auto;
+  align-items: stretch;
+}
+
+.header-nav-row .main-nav a {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 13px;
+  border-radius: 0;
+  height: 100%;
+  position: relative;
+  background: none;
+}
+
+.header-nav-row .main-nav a[aria-current="page"] {
+  color: var(--text);
+  background: none;
+  font-weight: 700;
+}
+
+.header-nav-row .main-nav a[aria-current="page"]::after {
+  content: "";
+  position: absolute;
+  left: 13px;
+  right: 13px;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 2px 2px 0 0;
+  background: linear-gradient(90deg, #ff2d55, #ff9d3d);
 }
 
 .brand {
@@ -233,8 +305,8 @@ ol {
   align-items: center;
   gap: 8px;
   flex: 1 1 auto;
-  max-width: 520px;
-  margin-left: auto;
+  max-width: 760px;
+  margin: 0 auto;
   position: relative;
 }
 
@@ -742,6 +814,14 @@ ol {
   transition: transform 0.6s var(--ease), filter 0.4s;
 }
 
+/* <picture> sarğısı — tam ölçünü saxla (WebP + JPG fallback) */
+.card-thumb picture,
+.hero-media picture {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
 .card:hover .card-thumb img {
   transform: scale(1.045);
 }
@@ -1052,6 +1132,82 @@ ol {
   from { background-position: 160% 0; }
   to { background-position: -60% 0; }
 }
+
+/* ============================== ANA SƏHİFƏ TAB-LARI ============================== */
+
+.home-tabs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  overflow-x: auto;
+  padding: 2px 2px 6px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.home-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.home-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 38px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text-soft);
+  font-size: 13.6px;
+  font-weight: 640;
+  white-space: nowrap;
+  transition: background 0.16s, color 0.16s, border-color 0.16s, transform 0.16s;
+}
+
+.home-tab svg {
+  width: 15px;
+  height: 15px;
+  flex: 0 0 auto;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.home-tab .ht-count {
+  font-size: 11px;
+  font-weight: 700;
+  opacity: 0.55;
+  font-variant-numeric: tabular-nums;
+}
+
+.home-tab:hover {
+  background: var(--surface-2);
+  border-color: var(--line-strong);
+  transform: translateY(-1px);
+}
+
+.home-tab.is-active {
+  background: var(--text);
+  color: #0b0d10;
+  border-color: transparent;
+}
+
+.home-tab.is-active .ht-count {
+  opacity: 0.6;
+}
+
+.home-chips {
+  margin-bottom: clamp(20px, 3vw, 30px);
+}
+
+/* Tab-lar üçün rəng aksentləri */
+.home-tab[href="/trendler/"] svg { color: #ff6b3d; }
+.home-tab[href="/yeniler/"] svg { color: var(--accent-2); }
+.home-tab[href="/vip/"] svg { color: var(--gold); }
 
 /* ============================== FILTR / ÇİPLƏR ============================== */
 
@@ -2311,7 +2467,7 @@ ol {
 }
 
 @media (max-width: 1000px) {
-  .main-nav {
+  .header-nav-row {
     display: none;
   }
   .menu-toggle {
@@ -2333,11 +2489,9 @@ ol {
 }
 
 @media (max-width: 760px) {
-  :root {
-    --header-h: 58px;
-  }
-  .header-inner {
-    gap: 9px;
+  .header-inner.header-top {
+    height: 56px;
+    gap: 10px;
   }
   .search-form {
     max-width: none;

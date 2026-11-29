@@ -173,9 +173,14 @@
   }
 
   function paintViews() {
-    var nodes = document.querySelectorAll("[data-views]");
+    // YALNIZ baxış etiketi elementlərinə yaz — .card / konteynerlərə TOXUNMA.
+    // (Əvvəlki xəta: bütün [data-views] elementlərinin textContent-ini yazırdı,
+    //  .card elementinin də data-views atributu olduğu üçün kartın bütün
+    //  içini silirdi → ana səhifədə videolar görünmürdü.)
+    var nodes = document.querySelectorAll(".vz-views[data-views], [data-views].ws-num, [data-views][data-vslug]");
     for (var i = 0; i < nodes.length; i++) {
       var el = nodes[i];
+      if (el.classList.contains("card")) continue;
       var slug =
         el.getAttribute("data-vslug") ||
         (el.closest("[data-slug]") ? el.closest("[data-slug]").getAttribute("data-slug") : "");
