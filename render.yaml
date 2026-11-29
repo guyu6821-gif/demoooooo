@@ -1,0 +1,37 @@
+# =====================================================================
+# TropikVizion — Render.com Static Site (backend yoxdur)
+# =====================================================================
+# Render Dashboard → New → Static Site → repo seç → 
+#   Build Command : node tools/build.mjs
+#   Publish Dir   : dist
+# Render blueprint (Infrastructure as Code) olaraq bu fayl avtomatik
+# eyni ayarları tətbiq edir.
+# =====================================================================
+
+services:
+  - type: web
+    name: tropikvizion
+    runtime: static
+    buildCommand: node tools/build.mjs
+    staticPublishPath: ./dist
+    branch: main
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: 20.11.1
+    headers:
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: X-Frame-Options
+        value: SAMEORIGIN
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      - path: /videos/*
+        name: Cache-Control
+        value: public, max-age=604800
+      - path: /images/*
+        name: Cache-Control
+        value: public, max-age=604800

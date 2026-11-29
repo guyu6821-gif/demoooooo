@@ -1,0 +1,27 @@
+# Asılılıqlar
+node_modules/
+package-lock.json
+npm-debug.log*
+yarn-error.log*
+
+# Build çıxışı (Render-də build zamanı yaradılır)
+dist/
+
+# Mühit dəyişənləri / sirlər
+.env
+.env.*
+!.env.example
+
+# Əməliyyat sistemi / redaktor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+
+# Müvəqqəti fayllar
+*.log
+*.tmp
+*.bak
+.cache/
+.wrangler/

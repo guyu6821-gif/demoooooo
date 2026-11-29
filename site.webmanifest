@@ -1,0 +1,27 @@
+{
+  "name": "TropikVizion",
+  "short_name": "Tropik",
+  "description": "Tropik çimərliklər və günəşli mənzərələr — statik video kolleksiyası.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0a0c10",
+  "theme_color": "#0a0c10",
+  "lang": "az",
+  "dir": "ltr",
+  "categories": ["entertainment", "photo", "travel"],
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/images/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

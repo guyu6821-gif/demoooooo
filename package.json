@@ -1,0 +1,18 @@
+{
+  "name": "tropikvizion",
+  "version": "1.0.0",
+  "private": true,
+  "description": "TropikVizion — Render.com Static Site üçün tam statik video platforması (backend yoxdur, yalnız HTML/CSS/JS).",
+  "type": "module",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "preview": "npx --yes serve dist -l 3000",
+    "clean": "rm -rf dist",
+    "rebuild": "npm run clean && npm run build"
+  },
+  "keywords": ["static-site", "video-gallery", "render", "no-backend", "vanilla-js"],
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  }
+}
