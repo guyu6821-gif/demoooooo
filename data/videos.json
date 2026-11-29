@@ -83,5 +83,34 @@
     "featured": false,
     "source": "iStock",
     "credit": "Təchiz edilmiş material"
+  },
+  {
+    "id": 1,
+    "slug": "sakit-tropik-sahil",
+    "title": "Sakit Tropik Sahil",
+    "subtitle": "Qayıq üfüqdə, dalğalar sahildə",
+    "description": "Ağ qumlu sahil, firuzəyi rəngli şəffaf dəniz və sahildəki palma ağacı tropik istirahət atmosferi yaradır. Uzaq üfüqdə hərəkət edən kiçik qayıq bu sakit və günəşli təbiət mənzərəsinə canlılıq qatır.",
+    "category": "tebiet",
+    "tags": [
+      "dəniz",
+      "çimərlik",
+      "palma",
+      "tropik",
+      "sahil",
+      "qayıq"
+    ],
+    "video": "/videos/cox-yekedi-girmir-agriyir.mp4",
+    "preview": "/videos/previews/sakit-tropik-sahil-preview.mp4",
+    "poster": "/images/sakit-tropik-sahil.jpg",
+    "posterSmall": "/images/sakit-tropik-sahil-480.jpg",
+    "durationSeconds": 23,
+    "width": 768,
+    "height": 432,
+    "publishedAt": "2026-11-28",
+    "views": 4820,
+    "vip": true,
+    "featured": true,
+    "source": "iStock",
+    "credit": "Təchiz edilmiş material"
   }
 ]
