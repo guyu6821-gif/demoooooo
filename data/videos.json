@@ -64,5 +64,27 @@
     "featured": false,
     "source": "iStock",
     "credit": "Təchiz edilmiş material"
-  }
+  },
+  {
+    "id": 2,
+    "slug": "azeri-qehbe-kravatda-klentine-doslerin-emdirib-em-peyser-deyir-xnxx-seks-yukle.mp4",
+    "title": "Firuzəyi Dəniz və Palmalar",
+    "subtitle": "Sonsuz yay hissi",
+    "description": "Günəşli tropik çimərlikdə ağ qumlar üzərinə əyilmiş yaşıl palma ağacları və sakit okean mənzərəsi. Parlaq mavi səma və şəffaf sular bu görüntüyə əsl yay və istirahət ab-havası qatır.",
+    "category": "seyahat",
+    "tags": ["tropik", "palma", "dəniz", "yay", "tətil"],
+    "video": "/videos/firuzevi-deniz-palmalar.mp4",
+    "preview": "/videos/previews/firuzevi-deniz-palmalar-preview.mp4",
+    "poster": "/images/firuzevi-deniz-palmalar.jpg",
+    "posterSmall": "/images/firuzevi-deniz-palmalar-480.jpg",
+    "durationSeconds": 14,
+    "width": 768,
+    "height": 432,
+    "publishedAt": "2026-11-24",
+    "views": 3140,
+    "vip": true,
+    "featured": false,
+    "source": "iStock",
+    "credit": "Təchiz edilmiş material"
+  },
 ]
