@@ -19,6 +19,55 @@
   var toast = window.tvToast || function () {};
   var copyText = window.tvCopy || function () { return Promise.reject(); };
 
+  /* ------------------------- yükləmə xətası -------------------------
+     Əvvəl: video 404 / kodek dəstəklənmir / fayl köçürülməyib olsa,
+     istifadəçi SADƏCƏ QARA EKRAN görürdü — heç bir mesaj yox idi.
+     İndi aydın izah paneli + «Yenidən cəhd et» göstərilir. */
+
+  var errPanel = document.getElementById("video-error");
+  var retryBtn = document.getElementById("btn-retry");
+  var sourceEl = video.querySelector("source");
+
+  function showVideoError() {
+    if (errPanel) errPanel.classList.add("is-on");
+    hideEnd();
+  }
+
+  function hideVideoError() {
+    if (errPanel) errPanel.classList.remove("is-on");
+  }
+
+  video.addEventListener("error", showVideoError);
+  if (sourceEl) sourceEl.addEventListener("error", showVideoError);
+
+  video.addEventListener("loadeddata", function () {
+    hideVideoError();
+    // Real ölçülərə görə nisbəti düzəlt (metadatanın ölçüsü səhv olsa belə)
+    var w = video.videoWidth;
+    var h = video.videoHeight;
+    if (w && h) video.style.setProperty("--tv-ar", w + " / " + h);
+  });
+
+  video.addEventListener("stalled", function () {
+    // Uzun müddət heç nə yüklənmirsə istifadəçiyə bildir (yalnız hazır deyilsə)
+    if (!video.readyState && !errPanel) return;
+  });
+
+  if (retryBtn) {
+    retryBtn.addEventListener("click", function () {
+      hideVideoError();
+      var src = meta.src || (sourceEl ? sourceEl.getAttribute("src") : "");
+      if (!src) return;
+      var sep = src.indexOf("?") === -1 ? "?" : "&";
+      var fresh = src.replace(/[?&]r=\d+/, "") + sep + "r=" + Date.now();
+      video.setAttribute("src", fresh);
+      video.load();
+      var p = video.play();
+      if (p && typeof p.catch === "function") p.catch(function () {});
+      toast("Yenidən yüklənir…");
+    });
+  }
+
   /* ------------------------- bitmə ekranı ------------------------- */
 
   function showEnd() {

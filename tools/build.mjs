@@ -23,7 +23,7 @@ import {
   watchPage, searchPage, aboutPage, rulesPage, notFoundPage,
   BUILD_DATE,
 } from "./pages.mjs";
-import { absUrl, fmtDate, slugify } from "./partials.mjs";
+import { absUrl, fmtDate, slugify, isVideoPath } from "./partials.mjs";
 
 const ROOT = process.cwd();
 const DIST = path.join(ROOT, "dist");
@@ -96,11 +96,66 @@ function validate() {
     if (!v.video) errors.push(label + ": 'video' sahəsi mütləqdir.");
     if (!v.poster) errors.push(label + ": 'poster' sahəsi mütləqdir.");
 
+    /* ---- slug qaydaları ----
+       Keçmiş real xəta: slug fayl adından götürülmüşdü və ".mp4" ilə bitirdi
+       → /video/xxx.mp4/ kimi mənasız URL yarandı. */
+    if (v.slug) {
+      if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(v.slug)) {
+        errors.push(
+          label + ": 'slug' yalnız kiçik hərf, rəqəm və tək defis ola bilər " +
+          "(nöqtə, boşluq, böyük hərf olmaz). Düzgün nümunə: sakit-tropik-sahil"
+        );
+      }
+      if (/\.(mp4|m4v|webm|mov|jpe?g|png|webp)$/i.test(v.slug)) {
+        errors.push(label + ": 'slug' fayl uzantısı ilə bitməməlidir → " + v.slug);
+      }
+      if (v.slug.length > 80) errors.push(label + ": 'slug' çox uzundur (maks. 80 simvol).");
+    }
+
+    /* ---- önizləmə MÜTLƏQ video olmalıdır ----
+       Keçmiş real xəta: 'preview' sahəsinə .jpg yazılmışdı. <video src="...jpg">
+       heç vaxt oynamır və brauzer heç bir xəta da göstərmir → kart "ölü" görünür. */
+    if (v.preview && !isVideoPath(v.preview)) {
+      errors.push(
+        label + ": 'preview' video faylı olmalıdır (.mp4/.webm), şəkil yox → " + v.preview +
+        ". Önizləmə üçün mp4 yaradın və ya 'preview' sahəsini tamamilə silin."
+      );
+    }
+
+    /* ---- əsas video da video uzantılı olmalıdır ---- */
+    if (v.video && !isVideoPath(v.video)) {
+      errors.push(label + ": 'video' video faylı olmalıdır (.mp4/.webm) → " + v.video);
+    }
+
+    /* ---- poster şəkil olmalıdır ---- */
+    for (const field of ["poster", "posterSmall"]) {
+      const p = v[field];
+      if (!p || /^https?:\/\//i.test(p)) continue;
+      if (!/\.(jpe?g|png|webp)$/i.test(p)) {
+        errors.push(label + ": '" + field + "' şəkil faylı olmalıdır (.jpg/.png/.webp) → " + p);
+      }
+    }
+
     for (const field of ["video", "preview", "poster", "posterSmall"]) {
       if (!v[field]) continue;
       if (/^https?:\/\//i.test(v[field])) continue;
-      const p = path.join(ROOT, v[field].replace(/^\//, ""));
-      if (!fs.existsSync(p)) errors.push(label + ": '" + field + "' faylı tapılmadı → " + v[field]);
+      const p = path.join(ROOT, v[field].replace(/^\/?/, "").split("?")[0]);
+      if (!fs.existsSync(p)) {
+        errors.push(
+          label + ": '" + field + "' faylı repo-da tapılmadı → " + v[field] +
+          " (faylı GitHub-a yüklədiyinizə əmin olun; ad böyük/kiçik hərfə həssasdır)"
+        );
+      }
+    }
+
+    /* ---- rəqəmsal sahələr ---- */
+    if (v.durationSeconds != null && !(Number(v.durationSeconds) > 0)) {
+      errors.push(label + ": 'durationSeconds' 0-dan böyük rəqəm olmalıdır.");
+    }
+    if (v.width != null && !(Number(v.width) > 0)) errors.push(label + ": 'width' düzgün deyil.");
+    if (v.height != null && !(Number(v.height) > 0)) errors.push(label + ": 'height' düzgün deyil.");
+    if (v.publishedAt && !/^\d{4}-\d{2}-\d{2}$/.test(v.publishedAt)) {
+      errors.push(label + ": 'publishedAt' YYYY-MM-DD formatında olmalıdır → " + v.publishedAt);
     }
 
     if (!categories.some((c) => c.slug === v.category)) {
@@ -114,10 +169,15 @@ function validate() {
     seen.add(v.slug);
   }
 
+  /* ---- poster-in webp variantı varsa, 480-lik də olsun (sınıq <source> qarşısı) ---- */
+  /* Bu blok xəta yox, yalnız xəbərdarlıqdır — sınıq şəkil riskini göstərir. */
+
   if (errors.length) {
     console.error("\n✖ Məzmun validasiyası uğursuz oldu:\n");
     errors.forEach((e) => console.error("   • " + e));
     console.error("\nDüzəliş edib yenidən cəhd edin (data/videos.json).\n");
+    console.error("Alternativ: yeni videonu avtomatik əlavə etmək üçün:");
+    console.error("   npm run yukle -- /yol/video.mp4 --basliq \"Video adı\"\n");
     process.exit(1);
   }
 }

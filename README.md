@@ -99,12 +99,30 @@ yəni domen dəyişsə də linklər düzgün işləyir.
 
 ---
 
-## 4. Video / teq / kateqoriya necə əlavə olunur
+## 4. Video necə əlavə olunur
 
-Bütün məzmun **bir JSON faylında** saxlanılır: `data/videos.json`.
+> **Ən asan yol:** `node tools/yukle.mjs` aləti bütün texniki işləri (format,
+> poster, önizləmə, JSON qeydi, build) bir əmrlə görür.
+> Addım-addım təlimat: **[`YUKLEME-QAYDASI.md`](YUKLEME-QAYDASI.md)**
+
+### Variant A — avtomatik (tövsiyə olunur)
+
+```bash
+node tools/yukle.mjs ~/Downloads/sahil.mp4 \
+  --basliq "Qəşəng Sahil" \
+  --kateqoriya tebiet \
+  --teqler "dəniz,sahil,palma"
+```
+
+Alət avtomatik: video formatını brauzerə uyğunlaşdırır (H.264 / `yuv420p` /
+`+faststart`), poster + 480px kiçik poster + WebP variantlarını çıxarır,
+4 saniyəlik səssiz önizləmə klipi yaradır, `data/videos.json`-a qeyd əlavə edir
+və saytı yenidən build edir.
+
+### Variant B — əl ilə
+
+Bütün məzmun **bir JSON faylında** saxlanır: `data/videos.json`.
 Sayt ondan avtomatik HTML generasiya edir — əl ilə HTML yazmaq lazım deyil.
-
-### Yeni video əlavə etmək
 
 1. Video faylını `videos/` qovluğuna at, məsələn `videos/yeni-video.mp4`.
 2. Poster (örtük şəkli) `images/yeni-video.jpg` olaraq yerləşdir.
@@ -138,23 +156,36 @@ Sayt ondan avtomatik HTML generasiya edir — əl ilə HTML yazmaq lazım deyil.
 
 5. `node tools/build.mjs` (və ya Render-də avtomatik build) — sayt hazırdır.
 
+### Build validasiyası nələri yoxlayır
+
+`node tools/build.mjs` səhv məzmunu **heç vaxt** səssizcə keçirmir. Aşağıdakı
+hallarda build dayanır və aydın xəta yazır:
+
+- `preview` sahəsinə **şəkil** yazılıbsa (əvvəl bu, səssiz sınıq kart yaradırdı)
+- `slug` içində nöqtə/boşluq/böyük hərf varsa və ya fayl uzantısı ilə bitirsə
+- `poster` / `posterSmall` şəkil deyilsə
+- hər hansı fayl repo-da fiziki olaraq yoxdursa (ad hərf həssasızdır)
+- `durationSeconds` / `width` / `height` sıfır və ya mənfidirsə
+- `publishedAt` `YYYY-MM-DD` formatında deyilsə
+- slug təkrarlanırsa və ya kateqoriya mövcud deyilsə
+
 ### Sahələr
 
 | Sahə | Məcburi | İzah |
 |------|---------|------|
-| `slug` | ✅ | URL hissəsi (`/video/<slug>/`). Yalnız latın hərfləri, rəqəm, `-` |
+| `slug` | ✅ | URL hissəsi (`/video/<slug>/`). Yalnız `a-z`, `0-9`, `-` |
 | `title` | ✅ | Video adı (kartda, başlıqda, OG-də) |
 | `description` | ✅ | İzləmə səhifəsindəki təsvir + meta description |
 | `category` | ✅ | `data/site.json` → `categories[].slug` |
 | `tags` | — | Sərbəst teqlər; hər teq üçün avtomatik səhifə yaranır |
 | `video` | ✅ | Əsas MP4 faylı |
-| `preview` | — | Hover/sürüşdürmə intro klipi |
+| `preview` | — | **Yalnız video** (`.mp4`). Hover/sürüşdürmə intro klipi |
 | `poster` / `posterSmall` | ✅ / — | Örtük şəkilləri (768px / 480px) |
 | `durationSeconds` | ✅ | Kartdakı müddət nişanı + JSON-LD |
 | `publishedAt` | ✅ | `YYYY-MM-DD` — «Yeni» nişanı və sıralama üçün |
 | `views` | ✅ | Başlanğıc izlənmə sayı |
 | `vip` | — | `true` → VIP bölməsinə düşür |
-| `featured` | — | `true` → ana səhifə hero-si |
+| `featured` | — | `true` → ana səhifə hero-si (yalnız bir videoda) |
 
 ### Yeni kateqoriya / teq
 

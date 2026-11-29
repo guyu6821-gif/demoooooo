@@ -41,6 +41,33 @@ export function vImg(p) {
 
 export const toWebp = (p) => String(p).replace(/\.(jpe?g|png)$/i, ".webp");
 
+/* Faylın diskdə mövcudluğunu yoxlayır.
+   Vacibdir: <picture><source type="image/webp" srcset="YOX.webp"><img src="var.jpg">
+   brauzerdə FALLBACK ETMİR — sınıq şəkil göstərir. Ona görə webp <source>
+   yalnız fayl həqiqətən varsa yazılır. */
+const existsCache = new Map();
+
+export function hasFile(relPath) {
+  if (!relPath) return false;
+  if (/^https?:\/\//i.test(relPath)) return true;
+  const key = String(relPath).replace(/^\//, "").split("?")[0].split("#")[0];
+  if (existsCache.has(key)) return existsCache.get(key);
+  let ok = false;
+  try {
+    ok = fs.statSync(path.join(ROOT, key)).isFile();
+  } catch {
+    ok = false;
+  }
+  existsCache.set(key, ok);
+  return ok;
+}
+
+/* Video faylının uzantısına görə yoxlama — `preview` sahəsinə şəkil
+   yazılması kimi səhvləri tutmaq üçün. */
+export function isVideoPath(p) {
+  return /\.(mp4|m4v|webm|ogv|ogg|mov)(\?.*)?$/i.test(String(p || ""));
+}
+
 /* ------------------------------ ikonlar ------------------------------ */
 
 const ICONS = {
@@ -345,6 +372,7 @@ export function card(v, ctx) {
   const href = "/video/" + v.slug + "/";
   const isNew = (buildDate - new Date(v.publishedAt)) / 86400000 <= 14;
   const compact = !!v.__compact;
+  const portrait = Number(v.height) > Number(v.width);
 
   const badges = [];
   if (v.vip) badges.push('<span class="badge badge-vip">' + icon("crown", "raw") + "VIP</span>");
@@ -359,20 +387,54 @@ export function card(v, ctx) {
     ? "(max-width: 760px) 150px, 168px"
     : "(max-width: 460px) 92vw, (max-width: 760px) 46vw, (max-width: 1100px) 31vw, 320px";
 
+  /* Önizləmə BÜTÜN kartlarda olmalıdır: poster varsa şəkil, olmazsa video.
+     `preview` yalnız real video faylı olduqda <video> kimi verilir. */
+  const previewSrc = isVideoPath(v.preview) ? v.preview : "";
+  const hasPoster = !!v.poster && hasFile(v.poster);
+  const hasPosterSmall = !!v.posterSmall && hasFile(v.posterSmall);
+  const posterImg = hasPosterSmall ? v.posterSmall : hasPoster ? v.poster : "";
+  const posterBig = hasPoster ? v.poster : posterImg;
+
+  const webpSmall = hasPosterSmall && hasFile(toWebp(v.posterSmall)) ? toWebp(v.posterSmall) : "";
+  const webpBig = hasPoster && hasFile(toWebp(v.poster)) ? toWebp(v.poster) : "";
+
+  let webpSrcset = "";
+  if (webpSmall && webpBig) webpSrcset = vImg(webpSmall) + " 480w, " + vImg(webpBig) + " 768w";
+  else if (webpSmall) webpSrcset = vImg(webpSmall) + " 480w";
+  else if (webpBig) webpSrcset = vImg(webpBig) + " 768w";
+
+  let jpgSrcset = "";
+  if (hasPosterSmall && hasPoster) jpgSrcset = vImg(v.posterSmall) + " 480w, " + vImg(v.poster) + " 768w";
+  else if (posterImg) jpgSrcset = vImg(posterImg) + " 480w";
+
+  const thumbInner = [];
+  if (posterImg) {
+    thumbInner.push("    <picture>");
+    if (webpSrcset) {
+      thumbInner.push('      <source type="image/webp" srcset="' + webpSrcset + '" sizes="' + sizes + '">');
+    }
+    thumbInner.push(
+      '      <img src="' + vImg(posterImg) + '"' +
+      (jpgSrcset ? ' srcset="' + jpgSrcset + '"' : "") +
+      ' sizes="' + sizes + '"' +
+      ' alt="' + esc(v.title) + '" width="480" height="270" loading="lazy" decoding="async">'
+    );
+    thumbInner.push("    </picture>");
+  } else {
+    /* Poster yoxdur → sınıq şəkil yerinə brend fona düşürük.
+       (Video hər halda kartda və izləmə səhifəsində işləyir.) */
+    thumbInner.push('    <div class="thumb-fallback" aria-hidden="true"><span>' + esc(v.title) + "</span></div>");
+  }
+
   return [
     '<article class="card' + (compact ? " is-compact" : "") + '" data-slug="' + v.slug + '"',
     '  data-category="' + v.category + '" data-views="' + v.views + '" data-date="' + v.publishedAt + '"',
     '  data-duration="' + v.durationSeconds + '" data-title="' + esc(v.title.toLowerCase()) + '"',
     '  data-tags="' + esc((v.tags || []).join(" ")) + '" data-catname="' + esc(cat ? cat.name : "") + '"',
-    '  data-preview="' + v.preview + '">',
-    '  <div class="card-thumb">',
-    '    <picture>',
-    '      <source type="image/webp" srcset="' + vImg(toWebp(v.posterSmall)) + ' 480w, ' + vImg(toWebp(v.poster)) + ' 768w" sizes="' + sizes + '">',
-    '      <img src="' + vImg(v.posterSmall || v.poster) + '" srcset="' + vImg(v.posterSmall) + ' 480w, ' + vImg(v.poster) + ' 768w"',
-    '           sizes="' + sizes + '"',
-    '           alt="' + esc(v.title) + '" width="480" height="270" loading="lazy" decoding="async">',
-    "    </picture>",
-    '    <video class="card-preview" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video>',
+    '  data-preview="' + previewSrc + '">',
+    '  <div class="card-thumb' + (portrait ? " is-portrait" : "") + '">',
+    thumbInner.join("\n"),
+    '    <video class="card-preview" muted loop playsinline webkit-playsinline preload="none" aria-hidden="true" tabindex="-1"></video>',
     '    <div class="thumb-shade"></div>',
     '    <div class="thumb-badges">' + badges.join("") + "</div>",
     '    <span class="duration">' + fmtDuration(v.durationSeconds) + "</span>",

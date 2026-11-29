@@ -814,6 +814,40 @@ ol {
   transition: transform 0.6s var(--ease), filter 0.4s;
 }
 
+/* Sınıq poster: şəkli gizlət, brend fonu göstər */
+.card-thumb picture.is-broken img {
+  opacity: 0;
+}
+
+.thumb-fallback {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 14px;
+  text-align: center;
+  background:
+    radial-gradient(120% 120% at 20% 0%, rgba(20, 184, 166, 0.35), transparent 60%),
+    linear-gradient(140deg, #10202b, #0a0c10 70%);
+}
+
+.thumb-fallback span {
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: rgba(255, 255, 255, 0.72);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Portret (şaquli) video kartları: şəkil mərkəzdən kəsilməsin */
+.card-thumb.is-portrait img {
+  object-fit: cover;
+  object-position: center 30%;
+}
+
 /* <picture> sarğısı — tam ölçünü saxla (WebP + JPG fallback) */
 .card-thumb picture,
 .hero-media picture {
@@ -1418,12 +1452,56 @@ ol {
   isolation: isolate;
 }
 
+/* Video nisbəti hər video üçün ayrıca verilir (--tv-ar).
+   Portret (şaquli) videolar da düzgün göstərilir — kəsilmir, letterbox olunur. */
 .player-shell video {
   width: 100%;
-  aspect-ratio: 16 / 9;
+  aspect-ratio: var(--tv-ar, 16 / 9);
+  max-height: min(78vh, 760px);
+  object-fit: contain;
   display: block;
   background: #000;
   outline: none;
+}
+
+/* Video yüklənə bilmədikdə göstərilən izahlı panel (sınıq qara ekran yerinə) */
+.video-error {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 24px;
+  text-align: center;
+  background: rgba(6, 8, 11, 0.94);
+}
+
+.video-error.is-on {
+  display: flex;
+}
+
+.video-error h3 {
+  font-size: 1.02rem;
+  font-weight: 750;
+  color: #fff;
+}
+
+.video-error p {
+  font-size: 13.5px;
+  color: rgba(255, 255, 255, 0.7);
+  max-width: 42ch;
+}
+
+.video-error code {
+  font-size: 12px;
+  padding: 3px 7px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffd7e0;
+  word-break: break-all;
 }
 
 .player-shell:fullscreen {

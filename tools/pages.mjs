@@ -8,7 +8,7 @@ import path from "node:path";
 import {
   head, header, footer, card, emptyState, breadcrumb, brand,
   icon, esc, fmtViews, fmtDate, fmtDuration, isoDuration, slugify, absUrl,
-  toWebp, vImg, APP_JS_VERSION, VIDEO_JS_VERSION,
+  toWebp, vImg, APP_JS_VERSION, VIDEO_JS_VERSION, hasFile, isVideoPath,
 } from "./partials.mjs";
 
 const ROOT = process.cwd();
@@ -82,13 +82,18 @@ function heroBlock() {
   const cat = categories.find((c) => c.slug === featured.category);
   const href = "/video/" + featured.slug + "/";
 
+  const heroWebp = hasFile(toWebp(featured.poster)) ? toWebp(featured.poster) : "";
+  const heroPoster = hasFile(featured.poster) ? featured.poster : "";
+
   return [
     '<section class="hero" id="hero-section" aria-labelledby="hero-title">',
     '  <div class="hero-media">',
-    '    <picture>',
-    '      <source type="image/webp" srcset="' + toWebp(featured.poster) + '">',
-    '      <img src="' + featured.poster + '" alt="" width="768" height="432" fetchpriority="high" decoding="async">',
-    "    </picture>",
+    heroPoster
+      ? "    <picture>" +
+        (heroWebp ? '<source type="image/webp" srcset="' + heroWebp + '">' : "") +
+        '<img src="' + heroPoster + '" alt="" width="768" height="432" fetchpriority="high" decoding="async">' +
+        "</picture>"
+      : "",
     "  </div>",
     '  <div class="hero-body">',
     '    <span class="hero-eyebrow"><span class="dot-live"></span>' + esc(site.homepage.hero.eyebrow) + "</span>",
@@ -205,8 +210,10 @@ export function homePage() {
       description: site.description,
       canonicalPath: "/",
       /* Hero şəklini erkən yüklə (LCP optimizasiyası) */
-      extraHead: featured
+      extraHead: featured && hasFile(toWebp(featured.poster))
         ? '<link rel="preload" as="image" href="' + toWebp(featured.poster) + '" type="image/webp" fetchpriority="high">'
+        : featured && hasFile(featured.poster)
+        ? '<link rel="preload" as="image" href="' + featured.poster + '" fetchpriority="high">'
         : "",
     },
     active: "home",
@@ -478,6 +485,17 @@ export function watchPage(v) {
   const prev = prevOf(v);
   const href = "/video/" + v.slug + "/";
 
+  /* Poster yalnız diskdə varsa yazılır — olmayan poster sınıq şəkil verir. */
+  const posterSafe = hasFile(v.poster) ? v.poster : "";
+
+  /* Video nisbəti: portret (şaquli) videolar da düzgün göstərilsin. */
+  const vw = Number(v.width) || 16;
+  const vh = Number(v.height) || 9;
+  const arCss = vw + " / " + vh;
+
+  /* Növbəti video üçün poster (yoxdursa boş) */
+  const nextPoster = next ? (hasFile(next.posterSmall) ? next.posterSmall : hasFile(next.poster) ? next.poster : "") : "";
+
   const upNext = videos
     .filter((x) => x.slug !== v.slug)
     .sort((a, b) => {
@@ -520,13 +538,20 @@ export function watchPage(v) {
 
     /* --- player --- */
     '    <div class="player-shell" id="player-shell">',
-    '      <video id="main-video" poster="' + v.poster + '" controls playsinline preload="metadata"',
+    '      <video id="main-video" poster="' + posterSafe + '" controls playsinline preload="metadata"',
     '             width="' + v.width + '" height="' + v.height + '"',
+    '             style="--tv-ar:' + arCss + '"',
     '             aria-label="' + esc(v.title) + '">',
     '        <source src="' + v.video + '" type="video/mp4">',
     "        Brauzeriniz video elementini dəstəkləmir. ",
     '        <a href="' + v.video + '">Videonu yükləyin</a>.',
     "      </video>",
+    '      <div class="video-error" id="video-error" role="alert">',
+    '        <h3>Video yüklənə bilmədi</h3>',
+    '        <p>Fayl tapılmadı, köçürülməyib və ya brauzer bu formatı dəstəkləmir. Aşağıdakı ünvanı yoxlayın:</p>',
+    '        <code>' + esc(v.video) + '</code>',
+    '        <button class="btn btn-ghost" type="button" id="btn-retry">Yenidən cəhd et</button>',
+    "      </div>",
     '      <div class="end-screen" id="end-screen" role="dialog" aria-modal="false" aria-labelledby="end-title">',
     '        <div class="end-panel">',
     '          <span class="end-ico">' + icon("check") + "</span>",
@@ -540,7 +565,7 @@ export function watchPage(v) {
     "          </div>",
     next
       ? '          <a class="end-next-thumb" href="/video/' + next.slug + '/">' +
-        '<img src="' + next.posterSmall + '" alt="" width="480" height="270" loading="lazy">' +
+        (nextPoster ? '<img src="' + nextPoster + '" alt="" width="480" height="270" loading="lazy">' : "") +
         '<span><span class="ent-label">Növbəti</span><span class="ent-title">' + esc(next.title) + "</span></span></a>"
       : "",
     "        </div>",

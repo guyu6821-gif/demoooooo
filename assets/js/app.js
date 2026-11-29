@@ -42,6 +42,27 @@
     }
   }
 
+  /* ----------------------------- sınıq poster ----------------------------- */
+
+  // Poster şəkli tapılmazsa sınıq şəkil ikonu göstərmək əvəzinə
+  // brend fonuna keçirik. İstifadəçi üçün "sınıq" təəssürat yaranmır.
+  function guardThumbs() {
+    var imgs = document.querySelectorAll(".card-thumb picture img");
+    for (var i = 0; i < imgs.length; i++) {
+      (function (img) {
+        function fail() {
+          var pic = img.closest("picture");
+          if (pic) pic.classList.add("is-broken");
+        }
+        if (img.complete && img.naturalWidth === 0) fail();
+        img.addEventListener("error", fail);
+      })(imgs[i]);
+    }
+  }
+
+  guardThumbs();
+  window.tvGuardThumbs = guardThumbs;
+
   /* ----------------------------- toast ----------------------------- */
 
   var toastHost = document.getElementById("toast-host");
@@ -211,16 +232,25 @@
 
   var activePreview = null;
 
+  // Yalnız REAL video faylları önizləmə kimi qəbul edilir.
+  // (Keçmiş xəta: `preview` sahəsinə .jpg yazılmışdı → <video src="...jpg">
+  //  heç vaxt oynamırdı, heç bir xəta da göstərilmirdi.)
+  var VIDEO_RE = /\.(mp4|m4v|webm|ogv|ogg|mov)(\?.*)?$/i;
+
+  function isVideoSrc(src) {
+    return !!src && VIDEO_RE.test(src);
+  }
+
   function stopPreview(card) {
     if (!card) return;
     var vid = card.querySelector(".card-preview");
     card.classList.remove("is-previewing");
     if (vid) {
-      vid.pause();
       try {
+        vid.pause();
         vid.currentTime = 0;
       } catch (e) {
-        /* yüklənməyib */
+        /* yüklənməyib — zərərsiz */
       }
     }
     if (activePreview === card) activePreview = null;
@@ -237,25 +267,36 @@
     var vid = card.querySelector(".card-preview");
     if (!vid) return;
     var src = card.getAttribute("data-preview");
-    if (!src) return;
+    if (!isVideoSrc(src)) return; // səssizcə keç — sınıq önizləmə göstərmirik
 
     stopAllPreviews(card);
 
-    if (!vid.getAttribute("src")) {
+    if (vid.getAttribute("src") !== src) {
       vid.setAttribute("src", src);
+      vid.load();
     }
     vid.muted = true;
     vid.loop = true;
     vid.playsInline = true;
+    vid.setAttribute("playsinline", "");
+    vid.setAttribute("webkit-playsinline", "");
+
+    // Yükləmə xətası olarsa önizləməni bağla (sınıq qara qutu qalmasın)
+    vid.onerror = function () {
+      card.classList.remove("is-previewing");
+      if (activePreview === card) activePreview = null;
+    };
+
+    card.classList.add("is-previewing");
+    activePreview = card;
 
     var play = vid.play();
     if (play && typeof play.catch === "function") {
       play.catch(function () {
         card.classList.remove("is-previewing");
+        if (activePreview === card) activePreview = null;
       });
     }
-    card.classList.add("is-previewing");
-    activePreview = card;
   }
 
   var cards = document.querySelectorAll(".card");
