@@ -34,18 +34,32 @@
     if (opts.body && typeof opts.body === "string") {
       opts.headers["Content-Type"] = "application/json";
     }
-    return fetch(path, opts).then(function (res) {
-      return res.text().then(function (text) {
-        var data = {};
-        try { data = text ? JSON.parse(text) : {}; } catch (e) { data = { error: text }; }
-        if (res.status === 401) {
-          showLogin();
-          throw new Error(data.error || "Giriş tələb olunur");
-        }
-        if (!res.ok) throw new Error(data.error || "Xəta (" + res.status + ")");
-        return data;
-      });
-    });
+    return fetch(path, opts).then(
+      function (res) {
+        return res.text().then(function (text) {
+          var data = {};
+          try { data = text ? JSON.parse(text) : {}; } catch (e) { data = { error: text }; }
+
+          /* Server yoxdursa (statik host) HTML cavab qaytarır → aydın mesaj */
+          if (!data || typeof data !== "object" || Array.isArray(data)) {
+            data = { error: "Server cavabı oxunmadı (" + res.status + ")" };
+          }
+
+          if (res.status === 401) {
+            showLogin();
+            throw new Error(data.error || "Giriş tələb olunur");
+          }
+          if (res.status === 404) {
+            throw new Error("Server tərəfi aktiv deyil (API tapılmadı).");
+          }
+          if (!res.ok) throw new Error(data.error || "Xəta (" + res.status + ")");
+          return data;
+        });
+      },
+      function () {
+        throw new Error("Serverə qoşulmaq mümkün olmadı — şəbəkəni yoxlayın.");
+      }
+    );
   }
 
   /* ------------------------------ görünüş ------------------------------ */
@@ -513,17 +527,39 @@
 
   /* ------------------------------ başlanğıc ------------------------------ */
 
-  fetch("/api/admin/session", { credentials: "same-origin" })
-    .then(function (r) { return r.json(); })
-    .then(function (s) {
-      if (!s.configured) {
-        $("login-view").hidden = false;
-        setMsg("login-msg", "ADMIN_PASSWORD serverdə təyin olunmayıb.", "err");
+  function bootSession() {
+    fetch("/api/admin/session", { credentials: "same-origin" })
+      .then(function (r) {
+        if (!r.ok) throw new Error("status " + r.status);
+        return r.json();
+      })
+      .then(function (s) {
+        if (!s || typeof s !== "object" || !("configured" in s)) {
+          throw new Error("api yoxdur");
+        }
+        if (!s.configured) {
+          showLogin();
+          setMsg("login-msg", "ADMIN_PASSWORD serverdə təyin olunmayıb.", "err");
+          $("login-btn").disabled = true;
+          return;
+        }
+        if (s.storageError) {
+          toast(s.storageError + " — lokal rejim", "err");
+        }
+        if (s.authenticated) showApp();
+        else showLogin();
+      })
+      .catch(function () {
+        /* API yoxdur (məsələn yalnız statik dist/ paylaşılıb) */
+        showLogin();
+        setMsg(
+          "login-msg",
+          "Server tərəfi aktiv deyil — admin paneli yalnız `npm start` ilə işləyən serverdə tam işləyir.",
+          "err"
+        );
         $("login-btn").disabled = true;
-        return;
-      }
-      if (s.authenticated) showApp();
-      else showLogin();
-    })
-    .catch(function () { showLogin(); });
+      });
+  }
+
+  bootSession();
 })();

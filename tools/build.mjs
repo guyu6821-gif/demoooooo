@@ -155,10 +155,16 @@ function build() {
   copyFile("favicon.svg");
   copyFile("site.webmanifest");
 
+  /* Admin paneli də build çıxışına düşür.
+     Beləliklə /admin ünvanı server işləyən mühitdə də, sadəcə
+     dist/ qovluğunu paylaşan statik hostda da mövcud olur. */
+  copyTree("admin");
+
   write("robots.txt", [
     "User-agent: *",
     "Allow: /",
     "Disallow: /api/",
+    "Disallow: /admin",
     "",
     "Sitemap: " + absUrl(site.baseUrl, "/sitemap.xml"),
     "",

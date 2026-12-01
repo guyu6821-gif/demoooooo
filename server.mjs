@@ -51,8 +51,8 @@ function loadEnv(file) {
 loadEnv(path.join(process.cwd(), ".env"));
 
 import { sendFile } from "./server/static.mjs";
-import { store } from "./server/store.mjs";
-import { ghConfig, repoStatus, GitHubError } from "./server/github.mjs";
+import { store, resolveMode } from "./server/store.mjs";
+import { ghConfig, repoStatus, githubHealthy, GitHubError } from "./server/github.mjs";
 import {
   isConfigured, checkPassword, createSession, verifySession, readCookie,
   sessionCookie, clearCookie, tooManyAttempts, noteFailure, resetAttempts,
@@ -102,6 +102,15 @@ function badRequest(c, message) {
   return c.json({ error: message }, 400);
 }
 
+/**
+ * Cari anbarı qaytarır. GitHub tokeni etibarsızdırsa avtomatik
+ * lokal rejimə düşür — beləliklə admin paneli heç vaxt "donmur".
+ */
+async function getStore() {
+  const resolved = await resolveMode(process.env);
+  return store(process.env, resolved.mode);
+}
+
 /* ------------------------------- səhifələr ------------------------------- */
 
 app.get("/admin", async (c) => {
@@ -121,11 +130,13 @@ app.get("/admin/*", async (c) => {
 
 app.get("/api/admin/session", async (c) => {
   const ok = authed(c);
-  const cfg = ghConfig(process.env);
+  const resolved = await resolveMode(process.env);
   return c.json({
     authenticated: ok,
     configured: isConfigured(process.env),
-    storage: cfg.configured ? "github" : "local",
+    storage: resolved.mode,
+    storageError: resolved.error || "",
+    backend: "api",
     ffmpeg: hasFfmpeg(),
   });
 });
@@ -165,15 +176,27 @@ app.post("/api/admin/logout", async (c) => {
 
 app.get("/api/admin/status", auth, async (c) => {
   const cfg = ghConfig(process.env);
+  const resolved = await resolveMode(process.env);
   const base = {
-    storage: cfg.configured ? "github" : "local",
+    storage: resolved.mode,
+    storageError: resolved.error || "",
     repository: cfg.owner && cfg.repo ? cfg.owner + "/" + cfg.repo : null,
     branch: cfg.branch,
     ffmpeg: hasFfmpeg(),
     maxUploadMb: Math.round(LIMITS.maxBytes / 1048576),
   };
 
-  if (!cfg.configured) return c.json({ ...base, connected: false, note: "Lokal rejim: fayllar repo qovluğuna yazılır." });
+  if (!cfg.configured) {
+    return c.json({ ...base, connected: false, note: "Lokal rejim: fayllar repo qovluğuna yazılır." });
+  }
+
+  if (resolved.mode !== "github") {
+    return c.json({
+      ...base,
+      connected: false,
+      note: "GitHub tokeni işləmir — müvəqqəti olaraq lokal rejimdə yazılır.",
+    });
+  }
 
   try {
     const info = await repoStatus(cfg);
@@ -186,7 +209,7 @@ app.get("/api/admin/status", auth, async (c) => {
 /* ------------------------------ kateqoriya ------------------------------ */
 
 app.get("/api/admin/categories", auth, async (c) => {
-  const s = store(process.env);
+  const s = await getStore();
   return c.json({ categories: await s.getCategories() });
 });
 
@@ -227,7 +250,7 @@ app.put("/api/admin/categories", auth, async (c) => {
   }
 
   /* Heç bir video itməsin: silinən kateqoriyaya bağlı videolar varsa dayandır. */
-  const s = store(process.env);
+  const s = await getStore();
   const videos = await s.getVideos();
   const orphan = videos.filter((v) => !seen.has(v.category));
   if (orphan.length) {
@@ -250,7 +273,7 @@ app.put("/api/admin/categories", auth, async (c) => {
 /* -------------------------------- teqlər -------------------------------- */
 
 app.get("/api/admin/tags", auth, async (c) => {
-  const s = store(process.env);
+  const s = await getStore();
   return c.json({ tags: await s.getTags() });
 });
 
@@ -265,7 +288,7 @@ app.put("/api/admin/tags", auth, async (c) => {
   if (!Array.isArray(body.tags)) return badRequest(c, "tags massiv olmalıdır");
 
   const clean = [...new Set(body.tags.map((t) => String(t || "").trim()).filter(Boolean))];
-  const s = store(process.env);
+  const s = await getStore();
   try {
     await s.save({ tags: clean, message: "Admin: teqlər yeniləndi" });
   } catch (err) {
@@ -277,7 +300,7 @@ app.put("/api/admin/tags", auth, async (c) => {
 /* -------------------------------- videolar -------------------------------- */
 
 app.get("/api/admin/videos", auth, async (c) => {
-  const s = store(process.env);
+  const s = await getStore();
   const [videos, categories] = await Promise.all([s.getVideos(), s.getCategories()]);
   return c.json({ videos, categories, storage: s.mode });
 });
@@ -301,7 +324,7 @@ app.post("/api/admin/videos", auth, async (c) => {
     return c.json({ error: "Fayl çox böyükdür (maks. " + Math.round(LIMITS.maxBytes / 1048576) + " MB)" }, 413);
   }
 
-  const s = store(process.env);
+  const s = await getStore();
   const videos = await s.getVideos();
   const categories = await s.getCategories();
 
@@ -416,7 +439,7 @@ app.put("/api/admin/videos/:slug", auth, async (c) => {
     return badRequest(c, "JSON gözlənilir");
   }
 
-  const s = store(process.env);
+  const s = await getStore();
   const videos = await s.getVideos();
   const categories = await s.getCategories();
   const idx = videos.findIndex((v) => v.slug === slug);
@@ -460,7 +483,7 @@ app.put("/api/admin/videos/:slug", auth, async (c) => {
 /** Sil — video, poster və önizləmə faylları da silinir */
 app.delete("/api/admin/videos/:slug", auth, async (c) => {
   const slug = c.req.param("slug");
-  const s = store(process.env);
+  const s = await getStore();
   const videos = await s.getVideos();
   const idx = videos.findIndex((v) => v.slug === slug);
   if (idx === -1) return c.json({ error: "Video tapılmadı" }, 404);

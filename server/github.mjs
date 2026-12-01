@@ -161,3 +161,41 @@ export async function repoStatus(cfg) {
     sizeMb: Math.round((data.size || 0) / 1024),
   };
 }
+
+/* --------------------- bağlantı sağlamlığı (keşlə) --------------------- */
+
+const healthCache = new Map(); // key → { ok, checkedAt, error }
+const HEALTH_TTL = 60 * 1000;
+
+/**
+ * Token həqiqətən işləyirmi? Nəticə 60 saniyə keşlənir, beləliklə
+ * hər sorğuda GitHub-a getmirik. Yanlış/vaxtı keçmiş token admin
+ * panelini kilidləmir — sadəcə lokal rejimə keçilir.
+ */
+export async function githubHealthy(cfg) {
+  if (!cfg.configured) return { ok: false, error: "GitHub konfiqurasiya olunmayıb" };
+
+  const key = cfg.owner + "/" + cfg.repo + "#" + cfg.branch + "#" + cfg.token.slice(-8);
+  const hit = healthCache.get(key);
+  if (hit && Date.now() - hit.checkedAt < HEALTH_TTL) return hit;
+
+  let result;
+  try {
+    await repoStatus(cfg);
+    result = { ok: true, checkedAt: Date.now(), error: "" };
+  } catch (err) {
+    result = {
+      ok: false,
+      checkedAt: Date.now(),
+      error:
+        err && err.status === 401
+          ? "GitHub token etibarsızdır (401 Bad credentials)"
+          : err && err.status === 403
+          ? "GitHub tokeni bu repoya yazmaq icazəsinə malik deyil (403)"
+          : (err && err.message) || "GitHub-a qoşulmaq mümkün olmadı",
+    };
+  }
+
+  healthCache.set(key, result);
+  return result;
+}

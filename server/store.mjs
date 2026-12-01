@@ -7,7 +7,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
-import { ghConfig, readJsonFile, commitFiles, GitHubError } from "./github.mjs";
+import { ghConfig, readJsonFile, commitFiles, GitHubError, githubHealthy } from "./github.mjs";
 
 const ROOT = process.cwd();
 
@@ -25,10 +25,27 @@ function rebuildSite() {
   }
 }
 
-export function store(env) {
+/**
+ * Hansı anbarın həqiqətən istifadə olunacağını qaytarır.
+ * GitHub konfiqurasiya olunub, AMMA token etibarsızdırsa → "local".
+ * Beləliklə vaxtı keçmiş token admin panelini tamamilə kilidləmir.
+ */
+export async function resolveMode(env) {
+  const cfg = ghConfig(env);
+  if (!cfg.configured) return { mode: "local", cfg, error: "" };
+
+  const health = await githubHealthy(cfg);
+  if (health.ok) return { mode: "github", cfg, error: "" };
+  return { mode: "local", cfg, error: health.error };
+}
+
+export function store(env, mode) {
   const cfg = ghConfig(env);
 
-  if (cfg.configured) {
+  /* Rejim açıq şəkildə verilməyibsə: konfiqurasiya varsa GitHub. */
+  const wantGithub = mode ? mode === "github" : cfg.configured;
+
+  if (wantGithub && cfg.configured) {
     return {
       mode: "github",
       cfg,

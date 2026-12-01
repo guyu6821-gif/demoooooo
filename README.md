@@ -36,7 +36,18 @@ admin paneli isə videoları GitHub repo-ya birbaşa yükləyir.
 | `/teq/` · `/teq/<slug>/` | Teq siyahısı və teq üzrə videolar |
 | `/axtar/?q=<söz>` | Axtarış |
 | `/haqqinda/` · `/qaydalar/` | Mətn səhifələri |
-| `/admin` | **Admin paneli** |
+| **`/admin`** | **Admin paneli** (saytın alt menyusunda «Admin paneli» linki) |
+
+### Admin panelinə giriş
+
+1. Saytı aç → alt menyudan **«Admin paneli»** linkinə bas (birbaşa: `<domen>/admin`).
+2. `ADMIN_PASSWORD` dəyərini parol kimi yaz → **Daxil ol**.
+
+> **Vacib:** admin panelinə yazmaq üçün server tərəfi (`npm start`) işləməlidir.
+> `dist/` qovluğu artıq `admin/` qovluğunu da ehtiva edir, ona görə `/admin`
+> ünvanı hər yerdə açılır — lakin yalnız Node server işləyəndə API
+> (`/api/admin/*`) cavab verir və panel tam funksional olur.
+> API olmayan statik hostda panel bunu aydın mesajla bildirir (boş səhifə olmur).
 
 ### Admin API
 
@@ -52,6 +63,10 @@ admin paneli isə videoları GitHub repo-ya birbaşa yükləyir.
 | `DELETE` | `/api/admin/videos/:slug` | Sil (fayllar da silinir) |
 | `GET`/`PUT` | `/api/admin/categories` | Kateqoriyalar |
 | `GET`/`PUT` | `/api/admin/tags` | Teqlər |
+
+`/api/admin/session` və `/api/admin/status` cavabında `storage` (`github`/`local`) və
+`storageError` sahələri var. **GitHub tokeni etibarsızdırsa** panel kilidlənmir:
+server avtomatik `local` rejimə keçir və səbəbi `storageError`-da göstərir.
 
 ---
 

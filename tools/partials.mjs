@@ -220,7 +220,8 @@ export function footer(site, nav) {
     "      <p>" + esc(site.tagline) + "</p>",
     "    </div>",
     '    <nav class="footer-links" aria-label="Alt menyu">' + links +
-      '<a href="/haqqinda/">Haqqımızda</a><a href="/qaydalar/">Qaydalar</a></nav>',
+      '<a href="/haqqinda/">Haqqımızda</a><a href="/qaydalar/">Qaydalar</a>' +
+      '<a class="footer-admin" href="/admin">Admin paneli</a></nav>',
     "  </div>",
     '  <div class="wrap footer-bottom">',
     "    <p>© " + new Date().getFullYear() + " " + esc(site.name) + "</p>",

@@ -264,6 +264,16 @@ button {
   color: var(--text);
 }
 
+/* Admin panelinə keçid — saytdan görünən ünvan */
+.footer-links .footer-admin {
+  color: var(--accent, #4cc9f0);
+}
+
+.footer-links .footer-admin:hover {
+  color: var(--text);
+  text-decoration: underline;
+}
+
 .footer-bottom {
   display: flex;
   flex-wrap: wrap;

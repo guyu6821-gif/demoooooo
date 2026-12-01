@@ -10,8 +10,8 @@
 </head>
 <body>
 
-<!-- Giriş -->
-<section class="login" id="login-view" hidden>
+<!-- Giriş (default olaraq görünür — JS işləməsə də səhifə boş qalmır) -->
+<section class="login" id="login-view">
   <form class="login-card" id="login-form" autocomplete="on">
     <h1>Admin girişi</h1>
     <p class="hint">Yalnız idarəçi üçün.</p>
@@ -21,6 +21,7 @@
     <input id="password" name="password" type="password" autocomplete="current-password" required>
     <button class="btn btn-primary" type="submit" id="login-btn">Daxil ol</button>
     <p class="msg" id="login-msg" role="alert"></p>
+    <noscript><p class="msg err">Bu panel üçün JavaScript lazımdır.</p></noscript>
   </form>
 </section>
 
