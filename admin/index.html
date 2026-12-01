@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Admin · TropikVizion</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/admin/admin.css">
+</head>
+<body>
+
+<!-- Giriş -->
+<section class="login" id="login-view" hidden>
+  <form class="login-card" id="login-form" autocomplete="on">
+    <h1>Admin girişi</h1>
+    <p class="hint">Yalnız idarəçi üçün.</p>
+    <label class="sr-only" for="username">İstifadəçi</label>
+    <input id="username" name="username" type="text" value="admin" autocomplete="username" hidden>
+    <label for="password">Parol</label>
+    <input id="password" name="password" type="password" autocomplete="current-password" required>
+    <button class="btn btn-primary" type="submit" id="login-btn">Daxil ol</button>
+    <p class="msg" id="login-msg" role="alert"></p>
+  </form>
+</section>
+
+<!-- Panel -->
+<div class="shell" id="app-view" hidden>
+  <header class="topbar">
+    <div class="topbar-left">
+      <strong>TropikVizion</strong>
+      <span class="badge" id="storage-badge">—</span>
+    </div>
+    <div class="topbar-right">
+      <a class="link" href="/" target="_blank" rel="noopener">Saytı aç</a>
+      <button class="btn btn-ghost" id="logout-btn" type="button">Çıxış</button>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab is-active" data-tab="upload" role="tab">Video yüklə</button>
+    <button class="tab" data-tab="list" role="tab">Videolar</button>
+    <button class="tab" data-tab="categories" role="tab">Kateqoriyalar</button>
+    <button class="tab" data-tab="tags" role="tab">Teqlər</button>
+  </nav>
+
+  <main class="content">
+
+    <!-- YÜKLƏ -->
+    <section class="panel is-active" id="tab-upload">
+      <form id="upload-form" class="form">
+        <div class="drop" id="drop">
+          <input type="file" id="video-input" name="video" accept="video/mp4,video/quicktime,video/webm,video/x-matroska" hidden>
+          <p class="drop-title">Videonu buraya at və ya seç</p>
+          <p class="drop-sub">MP4, MOV, WEBM · maks. <span id="max-mb">95</span> MB</p>
+          <button class="btn" type="button" id="pick-btn">Fayl seç</button>
+          <p class="file-name" id="file-name"></p>
+        </div>
+
+        <div class="grid2">
+          <label>Video adı
+            <input name="title" id="f-title" type="text" required placeholder="Məsələn: Sakit Tropik Sahil">
+          </label>
+          <label>Kateqoriya
+            <select name="category" id="f-category" required></select>
+          </label>
+        </div>
+
+        <label>Açıqlama
+          <textarea name="description" id="f-description" rows="3" placeholder="Qısa təsvir"></textarea>
+        </label>
+
+        <div class="grid2">
+          <label>Teqlər <span class="mini">(vergüllə)</span>
+            <input name="tags" id="f-tags" type="text" placeholder="dəniz, sahil, palma">
+          </label>
+          <label>Tarix
+            <input name="publishedAt" id="f-date" type="date">
+          </label>
+        </div>
+
+        <div class="grid2">
+          <label>Thumbnail <span class="mini">(istəyə bağlı — boş buraxsan videodan götürülür)</span>
+            <input name="thumbnail" id="f-thumb" type="file" accept="image/*">
+          </label>
+          <label>Mənbə / kredit
+            <input name="credit" id="f-credit" type="text" placeholder="Məsələn: iStock">
+          </label>
+        </div>
+
+        <div class="progress" id="progress-wrap" hidden>
+          <div class="progress-bar"><span id="progress-fill"></span></div>
+          <p class="progress-text"><span id="progress-pct">0%</span> <span id="progress-label"></span></p>
+        </div>
+
+        <div class="actions">
+          <button class="btn btn-primary" type="submit" id="upload-btn">Yüklə və dərc et</button>
+          <button class="btn btn-ghost" type="button" id="reset-btn">Təmizlə</button>
+        </div>
+
+        <p class="msg" id="upload-msg" role="alert"></p>
+      </form>
+    </section>
+
+    <!-- SİYAHI -->
+    <section class="panel" id="tab-list">
+      <div class="panel-head">
+        <h2>Videolar</h2>
+        <button class="btn btn-ghost" type="button" id="reload-btn">Yenilə</button>
+      </div>
+      <div id="video-list" class="video-list"></div>
+    </section>
+
+    <!-- KATEQORİYALAR -->
+    <section class="panel" id="tab-categories">
+      <div class="panel-head">
+        <h2>Kateqoriyalar</h2>
+        <button class="btn btn-ghost" type="button" id="cat-add">+ Yeni</button>
+      </div>
+      <div id="cat-editor" class="editor"></div>
+      <div class="actions">
+        <button class="btn btn-primary" type="button" id="cat-save">Yadda saxla</button>
+      </div>
+      <p class="msg" id="cat-msg" role="status"></p>
+    </section>
+
+    <!-- TEQLƏR -->
+    <section class="panel" id="tab-tags">
+      <div class="panel-head">
+        <h2>Teqlər</h2>
+      </div>
+      <p class="hint">Hər sətirdə bir teq.</p>
+      <textarea id="tags-editor" rows="12" class="mono"></textarea>
+      <div class="actions">
+        <button class="btn btn-primary" type="button" id="tags-save">Yadda saxla</button>
+      </div>
+      <p class="msg" id="tags-msg" role="status"></p>
+    </section>
+
+  </main>
+</div>
+
+<!-- Redaktə modalı -->
+<div class="modal" id="edit-modal" hidden>
+  <form class="modal-card" id="edit-form">
+    <h2>Videonu redaktə et</h2>
+    <input type="hidden" id="e-slug">
+    <label>Ad <input id="e-title" type="text" required></label>
+    <label>Açıqlama <textarea id="e-description" rows="3"></textarea></label>
+    <div class="grid2">
+      <label>Kateqoriya <select id="e-category"></select></label>
+      <label>Tarix <input id="e-date" type="date"></label>
+    </div>
+    <label>Teqlər <input id="e-tags" type="text" placeholder="vergüllə"></label>
+    <label>Kredit <input id="e-credit" type="text"></label>
+    <div class="actions">
+      <button class="btn btn-primary" type="submit">Saxla</button>
+      <button class="btn btn-ghost" type="button" id="edit-cancel">Ləğv et</button>
+    </div>
+    <p class="msg" id="edit-msg" role="status"></p>
+  </form>
+</div>
+
+<div class="toast-host" id="toast-host" aria-live="polite"></div>
+
+<script src="/admin/admin.js" defer></script>
+</body>
+</html>

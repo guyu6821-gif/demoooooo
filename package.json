@@ -1,19 +1,21 @@
 {
   "name": "tropikvizion",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
-  "description": "TropikVizion — Render.com Static Site üçün tam statik video platforması (backend yoxdur, yalnız HTML/CSS/JS).",
   "type": "module",
-  "scripts": {
-    "build": "node tools/build.mjs",
-    "yukle": "node tools/yukle.mjs",
-    "preview": "npx --yes serve dist -l 3000",
-    "clean": "rm -rf dist",
-    "rebuild": "npm run clean && npm run build"
-  },
-  "keywords": ["static-site", "video-gallery", "render", "no-backend", "vanilla-js"],
-  "license": "MIT",
+  "description": "TropikVizion — statik video saytı + admin paneli (GitHub inteqrasiyası)",
   "engines": {
     "node": ">=18"
+  },
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "start": "node server.mjs",
+    "dev": "node tools/build.mjs && node server.mjs",
+    "rebuild": "node tools/build.mjs",
+    "clean": "rm -rf dist"
+  },
+  "dependencies": {
+    "@hono/node-server": "^1.14.0",
+    "hono": "^4.13.23"
   }
 }

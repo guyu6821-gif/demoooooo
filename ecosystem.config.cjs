@@ -2,8 +2,7 @@ module.exports = {
   apps: [
     {
       name: 'tropikvizion',
-      script: 'npx',
-      args: '--yes serve dist -l 3000 --no-clipboard',
+      script: 'server.mjs',
       cwd: '/home/user/webapp',
       watch: false,
       instances: 1,

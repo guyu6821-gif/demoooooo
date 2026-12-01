@@ -1,18 +1,15 @@
 # Asılılıqlar
 node_modules/
-package-lock.json
-npm-debug.log*
-yarn-error.log*
 
-# Build çıxışı (Render-də build zamanı yaradılır)
+# Build çıxışı
 dist/
 
-# Mühit dəyişənləri / sirlər
+# Mühit dəyişənləri / sirlər — HEÇ VAXT commit edilmir
 .env
 .env.*
 !.env.example
 
-# Əməliyyat sistemi / redaktor
+# Əməliyyat sistemi
 .DS_Store
 Thumbs.db
 .vscode/
@@ -24,4 +21,3 @@ Thumbs.db
 *.tmp
 *.bak
 .cache/
-.wrangler/

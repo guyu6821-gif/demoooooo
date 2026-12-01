@@ -1,31 +1,68 @@
 [
   {
-    "id": 1,
-    "slug": "cox-yekedi-girmir-agriyir",
-    "title": "Çox Yekədi Girmir",
-    "subtitle": "Qayıq üfüqdə, dalğalar sahildə",
-    "description": "Ağ qumlu sahil, firuzəyi rəngli şəffaf dəniz və sahildəki palma ağacı tropik istirahət atmosferi yaradır. Uzaq üfüqdə hərəkət edən kiçik qayıq bu sakit və günəşli təbiət mənzərəsinə canlılıq qatır.",
+    "slug": "sakit-tropik-sahil",
+    "title": "Sakit Tropik Sahil",
+    "description": "Ağ qum, firuzəyi su və saildə tək bir palma. Üfüqdə kiçik dalğalar görünür.",
     "category": "seyahat",
     "tags": [
       "dəniz",
       "çimərlik",
       "palma",
       "tropik",
-      "sahil",
-      "qayıq"
+      "sahil"
     ],
-    "video": "/videos/cox-yekedi-girmir-agriyir.mp4",
-    "preview": "/videos/previews/cox-yekedi-girmir-agriyir.mp4",
+    "video": "/videos/sakit-tropik-sahil.mp4",
+    "preview": "/videos/previews/sakit-tropik-sahil-preview.mp4",
     "poster": "/images/sakit-tropik-sahil.jpg",
     "posterSmall": "/images/sakit-tropik-sahil-480.jpg",
-    "durationSeconds": 92,
+    "durationSeconds": 23,
     "width": 768,
     "height": 432,
-    "publishedAt": "2026-11-28",
-    "views": 4820,
-    "vip": true,
-    "featured": true,
-    "source": "iStock",
-    "credit": "Təchiz edilmiş material"
+    "publishedAt": "2026-11-29",
+    "credit": "iStock"
+  },
+  {
+    "slug": "firuzevi-deniz-palmalar",
+    "title": "Firuzəyi Dəniz və Palmalar",
+    "description": "Sıx palma ağacları, dayaz su və açıq üfüq. Kameranın yavaş hərəkəti.",
+    "category": "istirahet",
+    "tags": [
+      "dəniz",
+      "palma",
+      "sahil",
+      "tropik",
+      "sakit"
+    ],
+    "video": "/videos/firuzevi-deniz-palmalar.mp4",
+    "preview": "/videos/previews/firuzevi-deniz-palmalar-preview.mp4",
+    "poster": "/images/firuzevi-deniz-palmalar.jpg",
+    "posterSmall": "/images/firuzevi-deniz-palmalar-480.jpg",
+    "durationSeconds": 14,
+    "width": 768,
+    "height": 432,
+    "publishedAt": "2026-11-29",
+    "credit": "iStock"
+  },
+  {
+    "slug": "gunesli-cimerlik-menzeresi",
+    "title": "Günəşli Çimərlik Mənzərəsi",
+    "description": "Dənizə əyilmiş palma, buludlu səma və günəş işığının suya düşən əksi.",
+    "category": "istirahet",
+    "tags": [
+      "çimərlik",
+      "günəş",
+      "palma",
+      "dəniz",
+      "sakit"
+    ],
+    "video": "/videos/gunesli-cimerlik-menzeresi.mp4",
+    "preview": "/videos/previews/gunesli-cimerlik-menzeresi-preview.mp4",
+    "poster": "/images/gunesli-cimerlik-menzeresi.jpg",
+    "posterSmall": "/images/gunesli-cimerlik-menzeresi-480.jpg",
+    "durationSeconds": 11,
+    "width": 768,
+    "height": 432,
+    "publishedAt": "2026-11-29",
+    "credit": "iStock"
   }
 ]
