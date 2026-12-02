@@ -1,6 +1,41 @@
-/* TropikVizion — ortaq skript (mobil menyu + axtarış) */
+/* TropikVizion — ortaq skript (mobil menyu + axtarış + təsadüfi video) */
 (function () {
   "use strict";
+
+  /* ------------------------- təsadüfi video -------------------------
+     «Təsadüfi video» düymələri səhifədəki bütün video keçidləri arasından
+     təsadüfi birini seçib DƏRHAL ora keçir. Siyahı HTML-də hazırdır
+     (window.__TV_LINKS__) — server, sorğu və gözləmə yoxdur.
+     JS işləməsə, link /tesadufi/ səhifəsinə aparır (ehtiyat yol). */
+  function goRandom(except) {
+    var links = Array.isArray(window.__TV_LINKS__) ? window.__TV_LINKS__ : [];
+    if (!links.length) {
+      window.location.href = (except && except.href) || "/tesadufi/";
+      return;
+    }
+
+    var here = window.location.pathname;
+    var pool = links.filter(function (u) {
+      return u && u.split("?")[0].replace(/\/$/, "") !== here.replace(/\/$/, "");
+    });
+    if (!pool.length) pool = links;
+
+    var pick = pool[Math.floor(Math.random() * pool.length)];
+    window.location.href = pick;
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll("[data-shuffle-link]"), function (el) {
+    el.addEventListener("click", function (e) {
+      /* Ctrl/Cmd/orta klik — brauzerin öz davranışı qalsın */
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+      e.preventDefault();
+      goRandom(el);
+    });
+  });
+
+  /* Hər dəfə /tesadufi/ səhifəsindən keçməmək üçün: pleyerdəki
+     «Təsadüfi» keçidi də birbaşa işləyir (video.js oxşar məntiq işlədir). */
+  window.__TV_RANDOM_GO__ = goRandom;
 
   var toggle = document.getElementById("nav-toggle");
   var nav = document.getElementById("main-nav");

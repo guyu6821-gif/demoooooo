@@ -21,3 +21,6 @@ Thumbs.db
 *.tmp
 *.bak
 .cache/
+
+# GitHub Actions workflow-u App tokeni ilə push oluna bilmir — əl ilə əlavə olunur
+.github/

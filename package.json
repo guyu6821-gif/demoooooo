@@ -1,21 +1,19 @@
 {
   "name": "tropikvizion",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "private": true,
   "type": "module",
-  "description": "TropikVizion — statik video saytı + admin paneli (GitHub inteqrasiyası)",
+  "description": "TropikVizion — tam statik video saytı + statik admin paneli (birbaşa GitHub API)",
   "engines": {
     "node": ">=18"
   },
   "scripts": {
     "build": "node tools/build.mjs",
+    "build:gh": "BASE_PATH=/$npm_config_repo node tools/build.mjs",
     "start": "node server.mjs",
     "dev": "node tools/build.mjs && node server.mjs",
     "rebuild": "node tools/build.mjs",
-    "clean": "rm -rf dist"
-  },
-  "dependencies": {
-    "@hono/node-server": "^1.14.0",
-    "hono": "^4.13.23"
+    "clean": "rm -rf dist",
+    "test": "node tools/check.mjs"
   }
 }

@@ -15,10 +15,11 @@ import path from "node:path";
 import {
   site, categories, allTags, videos,
   homePage, videosPage, categoriesIndexPage, categoryPage,
-  tagsIndexPage, tagPage, watchPage, searchPage,
+  tagsIndexPage, tagPage, watchPage, searchPage, randomPage,
   aboutPage, rulesPage, notFoundPage, nav,
 } from "./pages.mjs";
 import { absUrl } from "./partials.mjs";
+import { BASE_PATH, normalizeBase, applyBase } from "./config.mjs";
 
 const ROOT = process.cwd();
 const DIST = path.join(ROOT, "dist");
@@ -27,13 +28,19 @@ if (process.env.SITE_URL) {
   site.baseUrl = process.env.SITE_URL.replace(/\/+$/, "");
 }
 
+/* Alt qovluqda yerləşdirmə (GitHub Pages): kanonik URL-lər də alt qovluğu
+   ehtiva etməlidir → baseUrl-ə BASE_PATH əlavə olunur. */
+site.baseUrl = String(site.baseUrl || "").replace(/\/+$/, "") + (BASE_PATH || "");
+const CANON_BASE = site.baseUrl;
+
 let fileCount = 0;
 const warnings = [];
 
 function write(rel, content) {
   const full = path.join(DIST, rel);
   fs.mkdirSync(path.dirname(full), { recursive: true });
-  fs.writeFileSync(full, content, "utf8");
+  const out = typeof content === "string" ? applyBase(content) : content;
+  fs.writeFileSync(full, out, typeof content === "string" ? "utf8" : undefined);
   fileCount++;
 }
 
@@ -56,7 +63,13 @@ function copyTree(fromRel, filter = null) {
         stack.push(src);
       } else if (entry.isFile()) {
         if (filter && !filter(rel)) continue;
-        fs.copyFileSync(src, path.join(dest, entry.name));
+        const target = path.join(dest, entry.name);
+        /* HTML/CSS fayllarındakı daxili linklər alt qovluq üçün düzəldilir */
+        if (BASE_PATH && /\.(html|css)$/i.test(entry.name)) {
+          fs.writeFileSync(target, applyBase(fs.readFileSync(src, "utf8")), "utf8");
+        } else {
+          fs.copyFileSync(src, target);
+        }
         fileCount++;
       }
     }
@@ -123,6 +136,7 @@ function build() {
   write("index.html", homePage());
   write("videolar/index.html", videosPage());
   write("axtar/index.html", searchPage());
+  write("tesadufi/index.html", randomPage());
 
   write("kateqoriya/index.html", categoriesIndexPage());
   for (const c of categories) write("kateqoriya/" + c.slug + "/index.html", categoryPage(c));
@@ -155,18 +169,15 @@ function build() {
   copyFile("favicon.svg");
   copyFile("site.webmanifest");
 
-  /* Admin paneli də build çıxışına düşür.
-     Beləliklə /admin ünvanı server işləyən mühitdə də, sadəcə
-     dist/ qovluğunu paylaşan statik hostda da mövcud olur. */
+  /* Admin paneli də build çıxışına düşür (statik, birbaşa GitHub API ilə işləyir). */
   copyTree("admin");
 
   write("robots.txt", [
     "User-agent: *",
     "Allow: /",
-    "Disallow: /api/",
-    "Disallow: /admin",
+    "Disallow: /admin/",
     "",
-    "Sitemap: " + absUrl(site.baseUrl, "/sitemap.xml"),
+    "Sitemap: " + absUrl(CANON_BASE, "/sitemap.xml"),
     "",
   ].join("\n"));
 
@@ -174,6 +185,7 @@ function build() {
   const urls = [
     { loc: "/", prio: "1.0" },
     { loc: "/videolar/", prio: "0.9" },
+    { loc: "/tesadufi/", prio: "0.5" },
     { loc: "/kateqoriya/", prio: "0.6" },
     ...categories.map((c) => ({ loc: "/kateqoriya/" + c.slug + "/", prio: "0.7" })),
     { loc: "/teq/", prio: "0.4" },
@@ -187,7 +199,7 @@ function build() {
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
     ...urls.map(
-      (u) => "  <url><loc>" + absUrl(site.baseUrl, u.loc) + "</loc><lastmod>" + today +
+      (u) => "  <url><loc>" + absUrl(CANON_BASE, u.loc) + "</loc><lastmod>" + today +
         "</lastmod><priority>" + u.prio + "</priority></url>"
     ),
     "</urlset>",

@@ -8,8 +8,9 @@ import path from "node:path";
 import {
   head, header, footer, card, emptyState, breadcrumb,
   icon, esc, fmtDate, fmtDuration, isoDuration, slugify, absUrl,
-  APP_JS_VERSION, VIDEO_JS_VERSION, hasFile,
+  APP_JS_VERSION, VIDEO_JS_VERSION, RANDOM_JS_VERSION, hasFile,
 } from "./partials.mjs";
+import { withBase, applyBase } from "./config.mjs";
 
 const ROOT = process.cwd();
 const read = (p) => JSON.parse(fs.readFileSync(path.join(ROOT, p), "utf8"));
@@ -61,6 +62,10 @@ function nextOf(v) {
 
 function page(opts) {
   const { headOpts, active, bodyClass = "", body, pageHead = "", pageScript = "" } = opts;
+  const linksScript =
+    '<script>window.__TV_LINKS__=' +
+    JSON.stringify(VIDEO_LINKS).replace(/</g, "\\u003c") +
+    ";<\/script>";
   return [
     head({ site, ...headOpts }),
     '<body' + (bodyClass ? ' class="' + bodyClass + '"' : "") + ">",
@@ -69,6 +74,7 @@ function page(opts) {
     body,
     "</main>",
     footer(site, nav),
+    linksScript,
     '<script src="/assets/js/app.js?v=' + APP_JS_VERSION + '" defer></script>',
     pageScript,
     "</body>",
@@ -77,6 +83,10 @@ function page(opts) {
 }
 
 const CTX = { categories, buildDate: BUILD_DATE };
+
+/* Bütün videoların keçidləri — «Təsadüfi video» düyməsi üçün hər səhifəyə
+   kiçik siyahı kimi qoyulur (server lazım deyil, dərhal işləyir). */
+const VIDEO_LINKS = videos.map((v) => withBase("/video/" + v.slug + "/"));
 
 function grid(list) {
   return '<div class="grid">' + list.map((v) => card(v, CTX)).join("\n") + "</div>";
@@ -256,6 +266,10 @@ export function watchPage(v) {
   const vw = Number(v.width) || 16;
   const vh = Number(v.height) || 9;
 
+  const nextHref = next ? withBase("/video/" + next.slug + "/") : "";
+  const nextPoster =
+    next && next.posterSmall && hasFile(next.posterSmall) ? withBase(next.posterSmall) : "";
+
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "VideoObject",
@@ -271,7 +285,7 @@ export function watchPage(v) {
     '<div class="wrap">',
     '<div class="watch">',
     "  <div class=\"watch-main\">",
-    '    <div class="player">',
+    '    <div class="player" id="player">',
     '      <video id="main-video" controls playsinline preload="metadata"' +
       (posterSafe ? ' poster="' + posterSafe + '"' : "") +
       ' width="' + vw + '" height="' + vh + '" style="--ar:' + vw + " / " + vh + '"' +
@@ -279,6 +293,34 @@ export function watchPage(v) {
     '        <source src="' + v.video + '" type="video/mp4">',
     '        <a href="' + v.video + '">Videonu yüklə</a>',
     "      </video>",
+
+    /* ---- video bitəndə çıxan pəncərə: yenidən izlə / növbəti / təsadüfi ---- */
+    '      <div class="video-end" id="video-end" hidden>',
+    '        <div class="ve-card" role="dialog" aria-label="Video bitdi">',
+    '          <p class="ve-kicker">Video bitdi</p>',
+    '          <h2 class="ve-title">' + esc(v.title) + "</h2>",
+    '          <div class="ve-actions">',
+    '            <button class="ve-btn ve-primary" id="ve-replay" type="button">' +
+      icon("replay") + "Yenidən izlə</button>",
+    next
+      ? '            <a class="ve-btn" id="ve-next" href="' + nextHref + '">Növbəti video' +
+        icon("arrowRight") + "</a>"
+      : "",
+    '            <a class="ve-btn" id="ve-random" href="' + withBase("/tesadufi/") + '" data-shuffle-link>' +
+      icon("shuffle") + "Təsadüfi</a>",
+    "          </div>",
+    next
+      ? '          <a class="ve-suggest" id="ve-suggest" href="' + nextHref + '">' +
+        '<span class="ve-thumb">' +
+        (nextPoster ? '<img src="' + nextPoster + '" alt="" width="480" height="270" loading="lazy">' : "") +
+        "</span>" +
+        '<span class="ve-suggest-text"><span class="ve-suggest-label">Növbəti</span>' +
+        '<span class="ve-suggest-title">' + esc(next.title) + "</span></span></a>"
+      : "",
+    '          <button class="ve-close" id="ve-close" type="button" aria-label="Pəncərəni bağla">' +
+      icon("close") + "</button>",
+    "        </div>",
+    "      </div>",
     "    </div>",
 
     '    <div class="watch-head">',
@@ -291,7 +333,9 @@ export function watchPage(v) {
 
     '    <div class="watch-actions">',
     '      <button class="act" type="button" id="btn-copy-link">' + icon("link") + "Linki kopyala</button>",
-    next ? '      <a class="act" href="/video/' + next.slug + '/">Növbəti video' + icon("arrowRight") + "</a>" : "",
+    '      <a class="act act-random" href="' + withBase("/tesadufi/") + '" data-shuffle-link>' +
+      icon("shuffle") + "Təsadüfi video</a>",
+    next ? '      <a class="act" href="' + nextHref + '">Növbəti video' + icon("arrowRight") + "</a>" : "",
     "    </div>",
 
     v.description ? '    <p class="watch-desc">' + esc(v.description) + "</p>" : "",
@@ -339,9 +383,55 @@ export function watchPage(v) {
     body,
     pageScript: [
       '<script type="application/ld+json">' + JSON.stringify(jsonLd) + "</script>",
-      '<script>window.__TV__={title:' + JSON.stringify(v.title) + "};</script>",
+      '<script>window.__TV__=' + JSON.stringify({
+        title: v.title,
+        slug: v.slug,
+        next: next ? withBase("/video/" + next.slug + "/") : "",
+        random: withBase("/tesadufi/"),
+      }).replace(/</g, "\\u003c") + ";<\/script>",
       '<script src="/assets/js/video.js?v=' + VIDEO_JS_VERSION + '" defer></script>',
     ].join("\n"),
+  });
+}
+
+/* ----------------------------- TƏSADÜFİ VİDEO ----------------------------- */
+
+export function randomPage() {
+  const items = videos.map((v) => ({
+    slug: v.slug,
+    title: v.title,
+    href: withBase("/video/" + v.slug + "/"),
+  }));
+
+  const body = [
+    '<div class="wrap">',
+    '<div class="random-box" id="random-box">',
+    '  <span class="random-ic">' + icon("shuffle") + "</span>",
+    "  <h1>Təsadüfi video</h1>",
+    '  <p class="random-lead" id="random-lead">Sizin üçün təsadüfi bir video seçilir…</p>',
+    '  <noscript><p class="random-lead">Təsadüfi seçim üçün JavaScript lazımdır.</p></noscript>',
+    '  <div class="random-actions">',
+    '    <a class="btn" id="random-start" href="' + withBase("/videolar/") + '">Təsadüfi videoya keç</a>',
+    '    <a class="act" href="' + withBase("/videolar/") + '">Bütün videolar</a>',
+    "  </div>",
+    "</div>",
+    "</div>",
+  ].join("\n");
+
+  return page({
+    headOpts: {
+      title: "Təsadüfi video",
+      description: "Təsadüfi seçilmiş tropik video.",
+      canonicalPath: "/tesadufi/",
+    },
+    active: "",
+    bodyClass: "page-random",
+    body,
+    pageScript:
+      '<script>window.__TV_RANDOM__=' +
+      JSON.stringify({ base: withBase("/"), items }).replace(/</g, "\\u003c") +
+      ";<\/script>\n" +
+      '<script src="/assets/js/random.js?v=' + RANDOM_JS_VERSION + '" defer></script>',
   });
 }
 

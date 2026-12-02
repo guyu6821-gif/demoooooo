@@ -28,6 +28,7 @@ function fileVer(relPath) {
 export const CSS_VERSION = fileVer("assets/css/style.css");
 export const APP_JS_VERSION = fileVer("assets/js/app.js");
 export const VIDEO_JS_VERSION = fileVer("assets/js/video.js");
+export const RANDOM_JS_VERSION = fileVer("assets/js/random.js");
 
 const existCache = new Map();
 
@@ -69,6 +70,8 @@ const ICONS = {
   expand: '<path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/>',
   link: '<path d="M10.5 13.5a4 4 0 0 0 5.7 0l2.8-2.8a4 4 0 0 0-5.7-5.7l-1.4 1.4"/><path d="M13.5 10.5a4 4 0 0 0-5.7 0l-2.8 2.8a4 4 0 0 0 5.7 5.7l1.4-1.4"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/>',
+  replay: '<path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3.5 4.5V10H9"/>',
+  shuffle: '<path d="M3 6.5h3.2c1.3 0 2.5.6 3.3 1.6l5 6.3c.8 1 2 1.6 3.3 1.6H21"/><path d="M3 17.5h3.2c1.3 0 2.5-.6 3.3-1.6l1-1.3"/><path d="M14.5 9.4l1-1.3c.8-1 2-1.6 3.3-1.6H21"/><path d="M18 3.5l3 3-3 3"/><path d="M18 14.5l3 3-3 3"/>',
 };
 
 export function icon(name) {
@@ -220,8 +223,9 @@ export function footer(site, nav) {
     "      <p>" + esc(site.tagline) + "</p>",
     "    </div>",
     '    <nav class="footer-links" aria-label="Alt menyu">' + links +
+      '<a class="footer-random" href="/tesadufi/" data-shuffle-link>' + icon("shuffle") + "Təsadüfi video</a>" +
       '<a href="/haqqinda/">Haqqımızda</a><a href="/qaydalar/">Qaydalar</a>' +
-      '<a class="footer-admin" href="/admin">Admin paneli</a></nav>',
+      '<a class="footer-admin" href="/admin/">Admin paneli</a></nav>',
     "  </div>",
     '  <div class="wrap footer-bottom">',
     "    <p>© " + new Date().getFullYear() + " " + esc(site.name) + "</p>",

@@ -1,7 +1,7 @@
 # TropikVizion
 
-Tropik mənzərəli kiçik video kolleksiyası. Sayt statik HTML kimi qurulur,
-admin paneli isə videoları GitHub repo-ya birbaşa yükləyir.
+Tropik mənzərəli kiçik video kolleksiyası. Sayt **tam statikdir** (GitHub Pages),
+admin paneli isə **heç bir server olmadan** birbaşa GitHub API-yə yazır.
 
 ---
 
@@ -10,17 +10,21 @@ admin paneli isə videoları GitHub repo-ya birbaşa yükləyir.
 | # | Funksiya | Status |
 |---|----------|--------|
 | 1 | Ana səhifədə bütün videolar ardıcıl lent kimi (YouTube modeli) | ✅ |
-| 2 | «Həftənin seçimi», hero, tab-lar, VIP/trendlər bölmələri tamamilə silinib | ✅ |
-| 3 | Sadə, yığcam dizayn — tək tipografiya, minimal dekor | ✅ |
-| 4 | Video səhifəsi: nativ pleyer + **bir** tam ekran mexanizmi | ✅ |
-| 5 | `/admin` — yalnız parolla girilən idarəetmə paneli | ✅ |
-| 6 | Admin: video yükləmə (sürüklə-burax), faiz göstəricisi | ✅ |
-| 7 | Admin: ad, açıqlama, kateqoriya, teqlər, tarix, thumbnail | ✅ |
-| 8 | Admin: video siyahısı, redaktə, silmə | ✅ |
-| 9 | Admin: kateqoriya və teqləri ayrı-ayrı redaktə etmə | ✅ |
-| 10 | Yüklənən video avtomatik emal olunur (MP4 H.264, poster, önizləmə) | ✅ |
-| 11 | GitHub inteqrasiyası — fayllar `videos/`, meta `data/videos.json` | ✅ |
-| 12 | Range dəstəyi (video axtarışı/içəri sarma işləyir) | ✅ |
+| 2 | Video səhifəsi: nativ pleyer + tam ekran | ✅ |
+| 3 | **Video bitəndə pəncərə**: «Yenidən izlə» · «Növbəti video» · «Təsadüfi» + növbəti videonun önizləməsi | ✅ |
+| 4 | **«Təsadüfi video»** — alt menyuda, video səhifəsində və video sonu pəncərəsində (server sorğusu yoxdur, dərhal keçir) | ✅ |
+| 5 | `/tesadufi/` — JS işləmədikdə ehtiyat yönləndirmə səhifəsi | ✅ |
+| 6 | **Tam statik admin paneli** — birbaşa GitHub REST API (server, ftp, terminal lazım deyil) | ✅ |
+| 7 | Admin: video yükləmə (sürüklə-burax, lokal önizləmə, faiz) | ✅ |
+| 8 | Admin: ad, slug, kateqoriya, teqlər, tarix, açıqlama, kredit, poster | ✅ |
+| 9 | Admin: poster videodan **brauzerdə** çıxarılır (768px + 480px JPEG) | ✅ |
+| 10 | Admin: video siyahısı + axtarış, redaktə, silmə (təsdiq pəncərəsi) | ✅ |
+| 11 | Admin: kateqoriya və teqləri redaktə (videolu kateqoriya silinmir) | ✅ |
+| 12 | Admin: parametrlər tabı — repo/branç/token, vəziyyət, token silmə | ✅ |
+| 13 | Hər yükləmə **bir atomik commit** (video + posterlər + `data/videos.json`) | ✅ |
+| 14 | GitHub Actions — `main`-a hər push-da sayt avtomatik yenidən qurulur və dərc olunur | ✅ |
+| 15 | Alt qovluq dəstəyi (`BASE_PATH`) — `user.github.io/REPO/` üçün | ✅ |
+| 16 | Range dəstəyi (lokal önizləmədə video axtarışı/içəri sarma) | ✅ |
 
 ---
 
@@ -30,56 +34,71 @@ admin paneli isə videoları GitHub repo-ya birbaşa yükləyir.
 |-----|--------|
 | `/` | Ana səhifə — bütün videolar sıra ilə |
 | `/videolar/` | Bütün videolar + kateqoriya filtri |
-| `/video/<slug>/` | İzləmə səhifəsi (pleyer, təsvir, digər videolar) |
-| `/kateqoriya/` | Kateqoriya siyahısı |
-| `/kateqoriya/<slug>/` | Kateqoriya üzrə videolar |
-| `/teq/` · `/teq/<slug>/` | Teq siyahısı və teq üzrə videolar |
+| `/video/<slug>/` | İzləmə səhifəsi (pleyer, təsvir, digər videolar, video sonu pəncərəsi) |
+| `/tesadufi/` | Təsadüfi video (avtomatik yönləndirir) |
+| `/kateqoriya/` · `/kateqoriya/<slug>/` | Kateqoriyalar |
+| `/teq/` · `/teq/<slug>/` | Teqlər |
 | `/axtar/?q=<söz>` | Axtarış |
 | `/haqqinda/` · `/qaydalar/` | Mətn səhifələri |
-| **`/admin`** | **Admin paneli** (saytın alt menyusunda «Admin paneli» linki) |
-
-### Admin panelinə giriş
-
-1. Saytı aç → alt menyudan **«Admin paneli»** linkinə bas (birbaşa: `<domen>/admin`).
-2. `ADMIN_PASSWORD` dəyərini parol kimi yaz → **Daxil ol**.
-
-> **Vacib:** admin panelinə yazmaq üçün server tərəfi (`npm start`) işləməlidir.
-> `dist/` qovluğu artıq `admin/` qovluğunu da ehtiva edir, ona görə `/admin`
-> ünvanı hər yerdə açılır — lakin yalnız Node server işləyəndə API
-> (`/api/admin/*`) cavab verir və panel tam funksional olur.
-> API olmayan statik hostda panel bunu aydın mesajla bildirir (boş səhifə olmur).
-
-### Admin API
-
-| Metod | Yol | Təsvir |
-|-------|-----|--------|
-| `POST` | `/api/admin/login` | Giriş (parol) |
-| `POST` | `/api/admin/logout` | Çıxış |
-| `GET` | `/api/admin/session` | Sessiya vəziyyəti |
-| `GET` | `/api/admin/status` | GitHub bağlantısı, ffmpeg, limit |
-| `GET` | `/api/admin/videos` | Video siyahısı |
-| `POST` | `/api/admin/videos` | Yeni video (multipart) |
-| `PUT` | `/api/admin/videos/:slug` | Redaktə |
-| `DELETE` | `/api/admin/videos/:slug` | Sil (fayllar da silinir) |
-| `GET`/`PUT` | `/api/admin/categories` | Kateqoriyalar |
-| `GET`/`PUT` | `/api/admin/tags` | Teqlər |
-
-`/api/admin/session` və `/api/admin/status` cavabında `storage` (`github`/`local`) və
-`storageError` sahələri var. **GitHub tokeni etibarsızdırsa** panel kilidlənmir:
-server avtomatik `local` rejimə keçir və səbəbi `storageError`-da göstərir.
+| **`/admin/`** | **Admin paneli** (saytın alt menyusunda «Admin paneli» linki) |
 
 ---
 
-## 3. Data modeli
+## 3. Admin paneli — necə işləyir
 
-Kateqoriyalar, teqlər və videolar **ayrı fayllardadır** — yeni kateqoriya
-əlavə etmək üçün admin paneldə «Kateqoriyalar» bölməsindən bir sətir yazmaq kifayətdir.
+Panel **statik HTML/CSS/JS**-dir, `admin/` qovluğundadır və build zamanı
+`dist/admin/` içinə köçürülür. Server tələb etmir.
+
+### Giriş
+
+1. `<sayt>/admin/` ünvanını aç.
+2. Repo sahibi, repo adı, branç (ilkin doldurulub) və **GitHub token** yaz.
+3. «Daxil ol».
+
+Token yalnız **bu brauzerdə** (`localStorage`, istəsən `sessionStorage`)
+saxlanılır — heç bir serverə, heç bir üçüncü tərəfə göndərilmir.
+Sorğular birbaşa `https://api.github.com`-a gedir.
+
+### Token yaradılması
+
+GitHub → Settings → Developer settings → **Personal access tokens → Fine-grained tokens**
+
+- Repository access: **Only select repositories** → `demoooooo`
+- Permissions → Repository permissions → **Contents: Read and write**
+
+> Klassik token (`ghp_…`) də işləyir — bu halda **repo** scope-u seçilməlidir.
+
+### Yükləmə axını
 
 ```
-data/site.json         → sayt adı, təsvir, e-poçt, domen
+video seç → poster brauzerdə çıxarılır (canvas)
+          → Git Data API: blob(lar) → tree → commit → ref
+          → data/videos.json + videos/<slug>.mp4 + images/<slug>.jpg(+ -480.jpg)
+          → GitHub Actions saytı ~1 dəqiqədə yenidən qurur
+```
+
+### İstifadə olunan GitHub endpoint-ləri
+
+| Məqsəd | Endpoint |
+|--------|----------|
+| Repo yoxlaması | `GET /repos/{owner}/{repo}` |
+| Fayl oxuma | `GET /repos/{owner}/{repo}/contents/{path}` |
+| Blob yaratma | `POST /repos/{owner}/{repo}/git/blobs` |
+| Ağac | `POST /repos/{owner}/{repo}/git/trees` |
+| Commit | `POST /repos/{owner}/{repo}/git/commits` |
+| Branç yeniləmə | `PATCH /repos/{owner}/{repo}/git/refs/heads/{branch}` |
+
+Fayl limiti: GitHub 100 MB — panel praktik olaraq **95 MB** qəbul edir.
+
+---
+
+## 4. Data modeli
+
+```
+data/site.json         → sayt adı, təsvir, e-poçt, baseUrl, basePath
 data/categories.json   → [ { slug, name, description } ]
 data/tags.json         → [ "dəniz", "sahil", ... ]
-data/videos.json       → video metadataları
+data/videos.json       → video metadatası
 ```
 
 `videos.json` qeydi:
@@ -92,7 +111,7 @@ data/videos.json       → video metadataları
   "category": "seyahat",
   "tags": ["dəniz", "sahil"],
   "video": "/videos/sakit-tropik-sahil.mp4",
-  "preview": "/videos/previews/sakit-tropik-sahil-preview.mp4",
+  "preview": "",
   "poster": "/images/sakit-tropik-sahil.jpg",
   "posterSmall": "/images/sakit-tropik-sahil-480.jpg",
   "durationSeconds": 23,
@@ -103,100 +122,87 @@ data/videos.json       → video metadataları
 }
 ```
 
-Saxlanmır: `views`, `vip`, `featured` — bunlar uydurma göstəricilər idi, silindi.
-
 ---
 
-## 4. Quraşdırma
+## 5. Lokal işə salma (yalnız önizləmə)
 
 ```bash
-npm install
-cp .env.example .env      # parolu dəyişin
-npm run build             # dist/ yaradılır
-npm start                 # http://localhost:3000
+npm run build      # dist/ yaradır
+npm start          # http://localhost:3000  (statik önizləmə serveri)
+npm test           # build nәticәsini yoxlayır (sınıq link, çatışmayan fayl)
 ```
 
-`.env`:
+`server.mjs` yalnız `dist/` qovluğunu göstərən kiçik statik serverdir
+(Range dəstəyi ilə). Admin paneli ondan asılı deyil.
 
-```
-ADMIN_PASSWORD=guclu-parol
-ADMIN_SESSION_SECRET=32-simvollu-tesadufi-acer
+### Alt qovluqda qurma (GitHub Pages)
 
-GH_TOKEN=github_pat_...   # yalnız "Contents: Read and write"
-GH_OWNER=guyu6821-gif
-GH_REPO=demoooooo
-GH_BRANCH=main
+```bash
+BASE_PATH=/demoooooo npm run build     # → https://user.github.io/demoooooo/
+npm run build                          # → domen kökü
 ```
 
-- **GH_TOKEN boşdursa** → fayllar serverdəki qovluğa yazılır (lokal rejim).
-- **GH_TOKEN doldurulursa** → hər yükləmə repo-ya bir commit kimi gedir.
+Bütün `href`/`src`/`action`/`poster` linkləri avtomatik `BASE_PATH` ilə
+əvəz olunur (`tools/config.mjs` → `applyBase`). Admin paneldə isə bütün
+yollar **nisbi** (`./`, `../`) olduğu üçün hər iki halda işləyir.
 
 ---
 
-## 5. GitHub tokeni
+## 6. Yerləşdirmə — GitHub Pages
 
-1. GitHub → Settings → Developer settings → **Personal access tokens → Fine-grained tokens**
-2. Repository access: **Only select repositories** → `demoooooo`
-3. Permissions → Repository permissions → **Contents: Read and write**
-4. Tokeni `.env` faylına yazın (və ya Render → Environment)
+1. Repo → **Settings → Pages → Source: GitHub Actions**.
+2. `main`-a push et — `.github/workflows/pages.yml` saytı qurub dərc edir.
+3. `BASE_PATH` workflow-da `actions/configure-pages` nəticəsindən avtomatik götürülür.
 
-Token **yalnız serverdədir**. `admin/*.js` faylında heç bir token yoxdur;
-bütün GitHub sorğuları `server/github.mjs` vasitəsilə gedir.
-
----
-
-## 6. Təhlükəsizlik
-
-- Parol `ADMIN_PASSWORD` mühit dəyişənindədir, koda yazılmır.
-- Sessiya — HMAC ilə imzalanmış `HttpOnly`, `SameSite=Strict` cookie (12 saat).
-- Giriş cəhdləri limitlənir (15 dəqiqədə 8 cəhd).
-- Bütün `/api/admin/*` (login/logout xaric) autentifikasiya tələb edir.
-- Fayl yolları `path.relative` ilə yoxlanılır — qovluqdan çıxmaq mümkün deyil.
-- Yükləmə limiti 95 MB (GitHub 100 MB fayl limitinə uyğun).
+Domen kökündə yerləşdirmək istəsəniz: `data/site.json` → `"basePath": ""`
+və workflow-da `BASE_PATH: ""` verin.
 
 ---
 
-## 7. Quraşdırma strukturu
+## 7. Təhlükəsizlik
+
+- Token repoya **heç vaxt** yazılmır — yalnız brauzerin yaddaşında saxlanılır.
+- `admin.js`-də heç bir sirdəyər yoxdur.
+- `robots.txt` → `Disallow: /admin/`.
+- Panel HTML-ində `<meta name="robots" content="noindex, nofollow">`.
+- Tokeni itirsəniz: GitHub → Settings → Tokens → **Revoke**.
+- Paneldə «Parametrlər → Tokeni sil» brauzerdəki surəti də silir.
+
+> Qeyd: statik panel olduğu üçün token istifadəçinin brauzerindədir.
+> Şəxsi cihazda işlədin; ictimai kompüterdə «Bu brauzerdə yadda saxla»
+> işarəsini götürün və ya çıxışdan sonra tokeni silin.
+
+---
+
+## 8. Struktur
 
 ```
-admin/                 # admin paneli (HTML/CSS/JS)
-server.mjs             # HTTP server + API
-server/
-  ├── auth.mjs         # sessiya, parol
-  ├── github.mjs       # GitHub Contents/Git Data API
-  ├── static.mjs       # statik fayl + Range
-  └── store.mjs        # GitHub və ya lokal yazma
-tools/
-  ├── build.mjs        # statik sayt qurucusu
-  ├── pages.mjs        # səhifə şablonları
-  ├── partials.mjs     # ortaq HTML hissələri
-  └── media.mjs        # ffmpeg emalı
+admin/                 # statik admin paneli (HTML/CSS/JS → GitHub API)
+assets/css/style.css   # sayt üslubu
+assets/js/app.js       # menyu, axtarış, təsadüfi video
+assets/js/video.js     # video sonu pəncərəsi, link kopyalama
+assets/js/random.js    # /tesadufi/ yönləndirməsi
+tools/build.mjs        # statik sayt qurucusu
+tools/pages.mjs        # səhifə şablonları
+tools/partials.mjs     # ortaq HTML hissələri (head, header, footer, kart)
+tools/config.mjs       # BASE_PATH / link düzəlişləri
+tools/check.mjs        # build yoxlanışı (npm test)
+server.mjs             # lokal statik önizləmə serveri
 data/                  # məzmun (JSON)
-assets/                # CSS/JS
 videos/ · images/      # media
+.github/workflows/     # Pages dərc workflow-u
 dist/                  # build çıxışı (commit edilmir)
 ```
 
 ---
 
-## 8. Yerləşdirmə
+## 9. Növbəti addımlar (təkliflər)
 
-**Render.com** — `render.yaml` hazırdır:
-
-- Build: `npm install && npm run build`
-- Start: `npm start`
-- Sirlər: Environment bölməsində `ADMIN_PASSWORD`, `GH_TOKEN` və s.
-
-`SITE_URL` dəyişəni ilə kanonik domeni təyin etmək olar.
-
----
-
-## 9. Növbəti addımlar
-
-- [ ] Video yükləmə zamanı böyük fayllar üçün hissəvi (chunked) yükləmə
+- [ ] Video faylını hissələrlə (chunked) göndərmək — 100 MB-dan böyük faylllar üçün
 - [ ] Çoxdilli interfeys
-- [ ] Oynatma siyahıları
+- [ ] Oynatma siyahıları (playlist)
+- [ ] Video yükləmə zamanı serverdə H.264-ə çevirmə (indiki halda brauzer faylı olduğu kimi göndərir)
 
 ---
 
-**Son yenilənmə:** 1 dekabr 2026
+**Son yenilənmə:** 2 dekabr 2026

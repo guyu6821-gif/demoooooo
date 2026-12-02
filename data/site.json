@@ -2,9 +2,10 @@
   "name": "TropikVizion",
   "tagline": "Təbiətin sakit anları",
   "description": "Tropik sahillər, firuzəyi su və sakit mənzərələr. Kiçik, əl ilə seçilmiş video kolleksiyası.",
-  "baseUrl": "https://tropikvizion.onrender.com",
+  "baseUrl": "https://guyu6821-gif.github.io",
   "locale": "az",
   "themeColor": "#0a0c10",
   "email": "salam@tropikvizion.az",
-  "defaultOgImage": "/images/sakit-tropik-sahil.jpg"
+  "defaultOgImage": "/images/sakit-tropik-sahil.jpg",
+  "basePath": ""
 }

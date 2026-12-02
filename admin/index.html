@@ -5,65 +5,117 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Admin · TropikVizion</title>
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/admin/admin.css">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./admin.css">
 </head>
 <body>
 
-<!-- Giriş (default olaraq görünür — JS işləməsə də səhifə boş qalmır) -->
+<!-- ============================ GİRİŞ ============================ -->
 <section class="login" id="login-view">
-  <form class="login-card" id="login-form" autocomplete="on">
+  <form class="login-card" id="login-form" autocomplete="on" novalidate>
     <h1>Admin girişi</h1>
-    <p class="hint">Yalnız idarəçi üçün.</p>
-    <label class="sr-only" for="username">İstifadəçi</label>
-    <input id="username" name="username" type="text" value="admin" autocomplete="username" hidden>
-    <label for="password">Parol</label>
-    <input id="password" name="password" type="password" autocomplete="current-password" required>
+    <p class="hint">
+      Panel tam statikdir — birbaşa GitHub API ilə işləyir, server lazım deyil.
+      Token yalnız bu brauzerdə saxlanılır.
+    </p>
+
+    <div class="grid2">
+      <label>Repo sahibi
+        <input id="l-owner" name="owner" type="text" value="guyu6821-gif" autocomplete="off" spellcheck="false" required>
+      </label>
+      <label>Repo adı
+        <input id="l-repo" name="repo" type="text" value="demoooooo" autocomplete="off" spellcheck="false" required>
+      </label>
+    </div>
+
+    <label>Branç
+      <input id="l-branch" name="branch" type="text" value="main" autocomplete="off" spellcheck="false" required>
+    </label>
+
+    <label>GitHub token (Personal Access Token)
+      <input id="l-token" name="token" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_… və ya ghp_…" required>
+    </label>
+
+    <label class="check">
+      <input id="l-remember" type="checkbox" checked>
+      <span>Bu brauzerdə yadda saxla</span>
+    </label>
+
     <button class="btn btn-primary" type="submit" id="login-btn">Daxil ol</button>
     <p class="msg" id="login-msg" role="alert"></p>
+
+    <details class="help">
+      <summary>Token necə yaradılır?</summary>
+      <ol>
+        <li>GitHub → Settings → Developer settings → <b>Personal access tokens</b> → <b>Fine-grained tokens</b> → Generate new token.</li>
+        <li>Repository access: <b>Only select repositories</b> → <code>demoooooo</code>.</li>
+        <li>Permissions → Repository permissions → <b>Contents: Read and write</b>.</li>
+        <li>Generate → tokeni kopyala → yuxarıdakı sahəyə yerləşdir.</li>
+      </ol>
+      <p class="hint">
+        Klassik token (ghp_…) də işləyir — o halda <b>repo</b> icazəsi (scope) seçilməlidir.
+      </p>
+    </details>
+
     <noscript><p class="msg err">Bu panel üçün JavaScript lazımdır.</p></noscript>
   </form>
 </section>
 
-<!-- Panel -->
+<!-- ============================ PANEL ============================ -->
 <div class="shell" id="app-view" hidden>
   <header class="topbar">
     <div class="topbar-left">
-      <strong>TropikVizion</strong>
-      <span class="badge" id="storage-badge">—</span>
+      <strong class="brand">TropikVizion</strong>
+      <span class="badge" id="repo-badge">—</span>
+      <span class="badge badge-ok" id="conn-badge" hidden>GitHub bağlıdır</span>
     </div>
     <div class="topbar-right">
-      <a class="link" href="/" target="_blank" rel="noopener">Saytı aç</a>
+      <a class="link" id="site-link" href="../" target="_blank" rel="noopener">Saytı aç</a>
       <button class="btn btn-ghost" id="logout-btn" type="button">Çıxış</button>
     </div>
   </header>
 
-  <nav class="tabs" role="tablist">
-    <button class="tab is-active" data-tab="upload" role="tab">Video yüklə</button>
-    <button class="tab" data-tab="list" role="tab">Videolar</button>
-    <button class="tab" data-tab="categories" role="tab">Kateqoriyalar</button>
-    <button class="tab" data-tab="tags" role="tab">Teqlər</button>
+  <nav class="tabs" role="tablist" aria-label="Bölmələr">
+    <button class="tab is-active" data-tab="upload" role="tab" type="button">Video yüklə</button>
+    <button class="tab" data-tab="list" role="tab" type="button">Videolar <span class="tab-count" id="tab-count">0</span></button>
+    <button class="tab" data-tab="categories" role="tab" type="button">Kateqoriyalar</button>
+    <button class="tab" data-tab="tags" role="tab" type="button">Teqlər</button>
+    <button class="tab" data-tab="settings" role="tab" type="button">Parametrlər</button>
   </nav>
 
   <main class="content">
 
-    <!-- YÜKLƏ -->
-    <section class="panel is-active" id="tab-upload">
-      <form id="upload-form" class="form">
-        <div class="drop" id="drop">
-          <input type="file" id="video-input" name="video" accept="video/mp4,video/quicktime,video/webm,video/x-matroska" hidden>
+    <!-- ---------------------------- YÜKLƏ ---------------------------- -->
+    <section class="panel is-active" id="tab-upload" aria-label="Video yüklə">
+      <form id="upload-form" class="form" novalidate>
+        <div class="drop" id="drop" tabindex="0" role="button" aria-label="Video faylı seç">
+          <input type="file" id="video-input" accept="video/mp4,video/quicktime,video/webm,video/x-matroska,video/*" hidden>
+          <span class="drop-ic" aria-hidden="true">↑</span>
           <p class="drop-title">Videonu buraya at və ya seç</p>
           <p class="drop-sub">MP4, MOV, WEBM · maks. <span id="max-mb">95</span> MB</p>
           <button class="btn" type="button" id="pick-btn">Fayl seç</button>
           <p class="file-name" id="file-name"></p>
+          <div class="preview-wrap" id="preview-wrap" hidden>
+            <video id="preview-video" class="preview-video" playsinline muted preload="metadata" controls></video>
+            <div class="preview-meta" id="preview-meta"></div>
+          </div>
         </div>
 
         <div class="grid2">
           <label>Video adı
-            <input name="title" id="f-title" type="text" required placeholder="Məsələn: Sakit Tropik Sahil">
+            <input name="title" id="f-title" type="text" placeholder="Məsələn: Sakit Tropik Sahil" required>
           </label>
           <label>Kateqoriya
             <select name="category" id="f-category" required></select>
+          </label>
+        </div>
+
+        <div class="grid2">
+          <label>Slug <span class="mini">(link ünvanı — avtomatik yaranır)</span>
+            <input name="slug" id="f-slug" type="text" placeholder="sakit-tropik-sahil" spellcheck="false">
+          </label>
+          <label>Tarix
+            <input name="publishedAt" id="f-date" type="date">
           </label>
         </div>
 
@@ -73,21 +125,17 @@
 
         <div class="grid2">
           <label>Teqlər <span class="mini">(vergüllə)</span>
-            <input name="tags" id="f-tags" type="text" placeholder="dəniz, sahil, palma">
-          </label>
-          <label>Tarix
-            <input name="publishedAt" id="f-date" type="date">
-          </label>
-        </div>
-
-        <div class="grid2">
-          <label>Thumbnail <span class="mini">(istəyə bağlı — boş buraxsan videodan götürülür)</span>
-            <input name="thumbnail" id="f-thumb" type="file" accept="image/*">
+            <input name="tags" id="f-tags" type="text" placeholder="dəniz, sahil, palma" list="tag-list">
+            <datalist id="tag-list"></datalist>
           </label>
           <label>Mənbə / kredit
             <input name="credit" id="f-credit" type="text" placeholder="Məsələn: iStock">
           </label>
         </div>
+
+        <label>Şəkil (poster) <span class="mini">(istəyə bağlı — boş buraxsan videodan avtomatik götürülür)</span>
+          <input name="thumbnail" id="f-thumb" type="file" accept="image/*">
+        </label>
 
         <div class="progress" id="progress-wrap" hidden>
           <div class="progress-bar"><span id="progress-fill"></span></div>
@@ -103,21 +151,25 @@
       </form>
     </section>
 
-    <!-- SİYAHI -->
-    <section class="panel" id="tab-list">
+    <!-- ---------------------------- SİYAHI ---------------------------- -->
+    <section class="panel" id="tab-list" aria-label="Videolar">
       <div class="panel-head">
         <h2>Videolar</h2>
-        <button class="btn btn-ghost" type="button" id="reload-btn">Yenilə</button>
+        <div class="panel-head-actions">
+          <input class="search-inline" id="list-search" type="search" placeholder="Axtar…" aria-label="Videolarda axtar">
+          <button class="btn btn-ghost" type="button" id="reload-btn">Yenilə</button>
+        </div>
       </div>
-      <div id="video-list" class="video-list"></div>
+      <div id="video-list" class="video-list" aria-live="polite"></div>
     </section>
 
-    <!-- KATEQORİYALAR -->
-    <section class="panel" id="tab-categories">
+    <!-- -------------------------- KATEQORİYALAR -------------------------- -->
+    <section class="panel" id="tab-categories" aria-label="Kateqoriyalar">
       <div class="panel-head">
         <h2>Kateqoriyalar</h2>
         <button class="btn btn-ghost" type="button" id="cat-add">+ Yeni</button>
       </div>
+      <p class="hint">Slug dəyişməzsə, mövcud videoların linkləri qırılmır.</p>
       <div id="cat-editor" class="editor"></div>
       <div class="actions">
         <button class="btn btn-primary" type="button" id="cat-save">Yadda saxla</button>
@@ -125,25 +177,69 @@
       <p class="msg" id="cat-msg" role="status"></p>
     </section>
 
-    <!-- TEQLƏR -->
-    <section class="panel" id="tab-tags">
+    <!-- ------------------------------ TEQLƏR ------------------------------ -->
+    <section class="panel" id="tab-tags" aria-label="Teqlər">
       <div class="panel-head">
         <h2>Teqlər</h2>
       </div>
       <p class="hint">Hər sətirdə bir teq.</p>
-      <textarea id="tags-editor" rows="12" class="mono"></textarea>
+      <textarea id="tags-editor" rows="12" class="mono" spellcheck="false"></textarea>
       <div class="actions">
         <button class="btn btn-primary" type="button" id="tags-save">Yadda saxla</button>
       </div>
       <p class="msg" id="tags-msg" role="status"></p>
     </section>
 
+    <!-- ---------------------------- PARAMETRLƏR ---------------------------- -->
+    <section class="panel" id="tab-settings" aria-label="Parametrlər">
+      <div class="panel-head"><h2>Parametrlər</h2></div>
+
+      <form id="settings-form" class="form" novalidate>
+        <div class="grid2">
+          <label>Repo sahibi <input id="s-owner" type="text" spellcheck="false" required></label>
+          <label>Repo adı <input id="s-repo" type="text" spellcheck="false" required></label>
+        </div>
+        <div class="grid2">
+          <label>Branç <input id="s-branch" type="text" spellcheck="false" required></label>
+          <label>Token <input id="s-token" type="password" spellcheck="false" placeholder="dəyişmək üçün yaz"></label>
+        </div>
+        <div class="actions">
+          <button class="btn btn-primary" type="submit">Yadda saxla və yoxla</button>
+          <button class="btn btn-ghost" type="button" id="settings-clear">Tokeni sil</button>
+        </div>
+        <p class="msg" id="settings-msg" role="status"></p>
+      </form>
+
+      <div class="info-card">
+        <h3>Vəziyyət</h3>
+        <dl class="kv" id="status-list"></dl>
+      </div>
+
+      <div class="info-card">
+        <h3>Necə işləyir</h3>
+        <ul class="bullets">
+          <li>Panel birbaşa <b>GitHub API</b>-yə yazır — ayrıca server, ftp və ya terminal lazım deyil.</li>
+          <li>Hər yükləmə <b>bir commit</b> yaradır: video + posterlər + <code>data/videos.json</code>.</li>
+          <li>Commit-dən sonra GitHub Actions saytı avtomatik yenidən qurur (təxminən 1 dəqiqə).</li>
+          <li>Token yalnız bu brauzerdə saxlanılır, heç bir serverə göndərilmir.</li>
+        </ul>
+      </div>
+
+      <div class="info-card">
+        <h3>Fayl limitləri</h3>
+        <ul class="bullets">
+          <li>GitHub fayl limiti: <b>100 MB</b>. Panel praktik olaraq <b>95 MB</b>-a qədər qəbul edir.</li>
+          <li>Poster videodan avtomatik çıxarılır (768px və 480px JPEG).</li>
+        </ul>
+      </div>
+    </section>
+
   </main>
 </div>
 
-<!-- Redaktə modalı -->
+<!-- ============================ MODAL ============================ -->
 <div class="modal" id="edit-modal" hidden>
-  <form class="modal-card" id="edit-form">
+  <form class="modal-card" id="edit-form" novalidate>
     <h2>Videonu redaktə et</h2>
     <input type="hidden" id="e-slug">
     <label>Ad <input id="e-title" type="text" required></label>
@@ -152,18 +248,30 @@
       <label>Kateqoriya <select id="e-category"></select></label>
       <label>Tarix <input id="e-date" type="date"></label>
     </div>
-    <label>Teqlər <input id="e-tags" type="text" placeholder="vergüllə"></label>
+    <label>Teqlər <input id="e-tags" type="text" placeholder="vergüllə" list="tag-list"></label>
     <label>Kredit <input id="e-credit" type="text"></label>
     <div class="actions">
-      <button class="btn btn-primary" type="submit">Saxla</button>
+      <button class="btn btn-primary" type="submit" id="edit-save">Saxla</button>
       <button class="btn btn-ghost" type="button" id="edit-cancel">Ləğv et</button>
     </div>
     <p class="msg" id="edit-msg" role="status"></p>
   </form>
 </div>
 
+<!-- ============================ TƏSDİQ ============================ -->
+<div class="modal" id="confirm-modal" hidden>
+  <div class="modal-card modal-small" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+    <h2 id="confirm-title">Təsdiq</h2>
+    <p class="confirm-text" id="confirm-text"></p>
+    <div class="actions">
+      <button class="btn btn-danger-solid" type="button" id="confirm-yes">Bəli, davam et</button>
+      <button class="btn btn-ghost" type="button" id="confirm-no">Ləğv et</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast-host" id="toast-host" aria-live="polite"></div>
 
-<script src="/admin/admin.js" defer></script>
+<script src="./admin.js" defer></script>
 </body>
 </html>
